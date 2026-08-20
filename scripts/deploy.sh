@@ -53,6 +53,18 @@ write_yamls() {
     die "请在 infra/deploy.env 设置 ADMIN_BOOTSTRAP_PASSWORD（不能为空或 123456）"
   fi
   mkdir -p "$etc"
+
+  # 短信通道：阿里云四件套配齐才启用。没配齐时 notification-center 落 mock 且
+  # photo-api 不写 Notify 配置——宁可让发短信接口明确 503，也不能走 mock
+  # 静默"发送成功"但用户收不到验证码。
+  local sms_channel=mock notify_block=""
+  if [[ -n "${ALIYUN_SMS_AK:-}" && -n "${ALIYUN_SMS_SK:-}" && -n "${ALIYUN_SMS_SIGN:-}" && -n "${ALIYUN_SMS_TEMPLATE:-}" ]]; then
+    sms_channel=aliyun
+    notify_block="Notify:\n  BaseURL: http://127.0.0.1:9006"
+  else
+    log "WARN 未配置 ALIYUN_SMS_*，短信验证码通道不启用（photo-api 发短信将返回 503）"
+  fi
+
   cat > "$etc/.infra.env" <<EOF
 PG_HOST=${PG_HOST:-127.0.0.1}
 PG_PORT=${PG_PORT:-5432}
@@ -147,6 +159,7 @@ Dev:
 Pay:
   AdminURL: http://127.0.0.1:9001
   Channel: alipay
+$(printf '%b' "$notify_block")
 AI:
   ModelPath: ./models/u2net_human_seg.onnx
   ORTLibPath: ""
@@ -159,6 +172,28 @@ Version:
   Latest: "1.0.0"
   MinSupport: "1.0.0"
   Url: ""
+Log:
+  Level: info
+  Mode: file
+  Path: logs
+EOF
+
+  cat > "$etc/notification-center.yaml" <<EOF
+Name: notification-center
+Host: 127.0.0.1
+Port: 9006
+Timeout: 30000
+Notification:
+  DefaultChannel: ${sms_channel}
+  CodeExpireSeconds: 600
+  Aliyun:
+    AccessKeyId: "${ALIYUN_SMS_AK:-}"
+    AccessKeySecret: "${ALIYUN_SMS_SK:-}"
+    SignName: "${ALIYUN_SMS_SIGN:-}"
+    TemplateCode: "${ALIYUN_SMS_TEMPLATE:-}"
+    Endpoint: "${ALIYUN_SMS_ENDPOINT:-dysmsapi.aliyuncs.com}"
+  Dev:
+    SmsCode: ""
 Log:
   Level: info
   Mode: file
@@ -283,6 +318,7 @@ cmd_build() {
   chmod +x "$DIST/scripts/"*.sh
 
   build_go admin-api       "$ROOT/platform-core/admin-console/admin-api"
+  build_go notification-center "$ROOT/platform-core/notification-center"
   build_go incense-wish    "$ROOT/apps/incense-wish/api"
   build_go health-recorder "$ROOT/apps/health-recorder/api"
   build_go spin-decide     "$ROOT/apps/spin-decide/api"
@@ -396,7 +432,7 @@ cmd_start() {
 cmd_status() {
   ssh_cmd "bash -s" <<EOF
 echo "== host =="; hostname; uptime
-echo "== listen =="; ss -lntp | grep -E ':(80|3001|3010|3020|3030|3040|3050|9001|9002|9010|9011|9012|9013|9014)\\s' || true
+echo "== listen =="; ss -lntp | grep -E ':(80|3001|3010|3020|3030|3040|3050|9001|9002|9006|9010|9011|9012|9013|9014)\\s' || true
 echo "== health ==";
 for u in http://127.0.0.1:80/health http://127.0.0.1:9001/health http://127.0.0.1:9010/health http://127.0.0.1:9014/health; do
   curl -sS -m 3 -o /dev/null -w "\$u %{http_code}\\n" "\$u" || echo "\$u fail"

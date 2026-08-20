@@ -17,10 +17,17 @@ Auth:
 
 AppID: photo-idphoto
 
-# 开发态：任意手机号 + 验证码 123456 可登录；短信不真实发送
+# 开发态：任意手机号 + 验证码 123456 可登录；短信不真实发送。
+# 想本地实测真实发送链路：把 SmsCode 清空，并起 notification-center
+#（./scripts/dev.sh start platform，9006 端口，配好阿里云密钥）
 Dev:
   SmsCode: "123456"
   MockPay: true
+
+# 短信发送通道（notification-center 内网地址）。Dev.SmsCode 非空时不会用到；
+# Dev.SmsCode 为空且这里为空时，发短信接口返回 503「短信通道未配置」
+Notify:
+  BaseURL: http://127.0.0.1:9006
 
 Pay:
   AdminURL: http://127.0.0.1:9001

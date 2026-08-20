@@ -17,10 +17,11 @@ import (
 //     ServiceContext.SaveCode/VerifyCode），跟 photo-idphoto/api 的
 //     /api/v1/auth/sms/send 行为对齐（同样返回 devHint）
 //   - /sms/send：非验证码场景的通用短信（比如订单通知），直接过 Provider，
-//     不落内存态、不做校验，调用方自己保证幂等
+//     不落内存态、不做校验，调用方自己保证幂等。photo-idphoto/api 的验证码
+//     短信就是走这个接口（验证码的生成/校验留在 photo-api 本地，这里只负责送达）
 //
-// 这个服务目前没有真实短信网关（只有 MockProvider，见 README「现状」），
-// 所以 /sms/send 现在实际效果等于打一行日志，不会真的发短信。
+// DefaultChannel=mock 时所有发送只打日志；配齐 Notification.Aliyun 四件套并把
+// DefaultChannel 改成 aliyun 后走真实短信，见 README「接入阿里云短信」。
 func RegisterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	server.AddRoutes([]rest.Route{
 		{Method: http.MethodGet, Path: "/health", Handler: healthHandler()},
@@ -46,23 +47,46 @@ func smsCodeSend(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			fail(w, 400, "请输入手机号")
 			return
 		}
-		code := strings.TrimSpace(svcCtx.Config.Notification.Dev.SmsCode)
-		if code == "" {
+		channel := svcCtx.Config.Notification.DefaultChannel
+		provider, hasProvider := svcCtx.Manager.Resolve(channel)
+
+		if code := strings.TrimSpace(svcCtx.Config.Notification.Dev.SmsCode); code != "" {
+			// 开发模式：固定验证码，通道有就顺带发（mock 只打日志），失败不阻塞联调
+			svcCtx.SaveCode(req.Mobile, code)
+			if hasProvider {
+				_, _ = provider.SendSMS(r.Context(), notification.SMSRequest{
+					AppID:  req.AppID,
+					Mobile: req.Mobile,
+					Scene:  "verify_code",
+					Params: map[string]string{"code": code},
+				})
+			}
+			ok(w, map[string]interface{}{"sent": true, "devHint": "开发环境验证码 " + code})
+			return
+		}
+
+		// 真实通道模式：mock 不算真实通道（静默打日志会造成"发送成功但收不到"），
+		// 生成随机码 → 发送成功后才落内存态，失败时用户侧明确报错而不是干等短信。
+		if !hasProvider || channel == "mock" {
 			fail(w, 503, "短信通道未配置，请稍后再试")
 			return
 		}
-		svcCtx.SaveCode(req.Mobile, code)
-
-		channel := svcCtx.Config.Notification.DefaultChannel
-		if provider, exists := svcCtx.Manager.Resolve(channel); exists {
-			_, _ = provider.SendSMS(r.Context(), notification.SMSRequest{
-				AppID:  req.AppID,
-				Mobile: req.Mobile,
-				Scene:  "verify_code",
-				Params: map[string]string{"code": code},
-			})
+		code, err := notification.RandomCode(6)
+		if err != nil {
+			fail(w, 500, "验证码生成失败，请稍后再试")
+			return
 		}
-		ok(w, map[string]interface{}{"sent": true, "devHint": "开发环境验证码 " + code})
+		if _, err := provider.SendSMS(r.Context(), notification.SMSRequest{
+			AppID:  req.AppID,
+			Mobile: req.Mobile,
+			Scene:  "verify_code",
+			Params: map[string]string{"code": code},
+		}); err != nil {
+			fail(w, 502, "验证码发送失败，请稍后再试")
+			return
+		}
+		svcCtx.SaveCode(req.Mobile, code)
+		ok(w, map[string]interface{}{"sent": true})
 	}
 }
 

@@ -77,6 +77,8 @@ start_one() {
 }
 
 start_one admin-api        etc/admin-api.yaml
+# notification-center 要在 photo-api 之前起：生产短信验证码经它送达
+start_one notification-center etc/notification-center.yaml
 start_one photo-api        etc/photo-api.yaml
 start_one incense-wish     etc/incense-wish.yaml
 start_one health-recorder  etc/health-recorder.yaml
@@ -105,6 +107,7 @@ echo "---- health ----"
 for u in \
   http://127.0.0.1:9001/health \
   http://127.0.0.1:9002/health \
+  http://127.0.0.1:9006/health \
   http://127.0.0.1:9010/health \
   http://127.0.0.1:9011/health \
   http://127.0.0.1:9012/health \

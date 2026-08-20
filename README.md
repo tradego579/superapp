@@ -39,7 +39,7 @@ superApp/
 │   ├── payment-center/        # v1 已写出来（宝付协议支付原样复制），admin-api 还没切过来，见目录内 README
 │   ├── ai-engine/             # 已可用：Python AI 推理服务（抠图/证件照/人脸检测），契约见 shared-libs/contracts
 │   ├── storage-center/        # v1 已写出来（MinIO/S3 兼容），没有服务在用，见目录内 README
-│   ├── notification-center/   # v1 已写出来（短信统一封装，只有 Mock Provider），见目录内 README
+│   ├── notification-center/   # v2 已接阿里云短信（mock + aliyun 双 Provider），photo-api 验证码登录已接入，见目录内 README
 │   └── admin-console/         # 统一后台（admin-ui + admin-api，从原 admin/ 迁移）
 │
 ├── shared-libs/                # 库层：被 import，不单独部署

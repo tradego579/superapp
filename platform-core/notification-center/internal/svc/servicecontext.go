@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"log"
 	"sync"
 	"time"
 
@@ -21,13 +22,36 @@ type codeEntry struct {
 	ExpiresAt time.Time
 }
 
-// NewServiceContext 只注册了 MockProvider——这个服务目前没有任何一家短信供应商
-// 的真实密钥，见 README「现状」。真的要接阿里云/腾讯云短信时，在这里
-// `mgr.Register(aliyun.NewProvider(c.Notification.Aliyun))` 之类地加一行，
-// 不需要改 handler 层的调用代码（handler 只认 Manager.Resolve(channel)）。
+// NewServiceContext 注册两类 Provider：
+//   - mock：永远注册，只打日志，供本地联调/开发态使用
+//   - aliyun：仅在 Notification.Aliyun 四件套配齐时注册（见 AliyunConfig.Configured）
+//
+// 注意：DefaultChannel 配成 aliyun 但密钥没配齐时，启动只打 WARN 不 panic——
+// 让服务能起来排查配置，发送时 handler 会按"通道未配置"返回 503/400，
+// 不会静默走 mock 造成"显示发送成功但用户收不到短信"。
 func NewServiceContext(c config.Config) *ServiceContext {
 	mgr := notification.NewManager()
 	mgr.Register(notification.NewMockProvider())
+
+	aliyunCfg := notification.AliyunConfig{
+		AccessKeyId:     c.Notification.Aliyun.AccessKeyId,
+		AccessKeySecret: c.Notification.Aliyun.AccessKeySecret,
+		SignName:        c.Notification.Aliyun.SignName,
+		TemplateCode:    c.Notification.Aliyun.TemplateCode,
+		Endpoint:        c.Notification.Aliyun.Endpoint,
+	}
+	if aliyunCfg.Configured() {
+		if p, err := notification.NewAliyunProvider(aliyunCfg); err != nil {
+			log.Printf("[notification-center] WARN 阿里云短信 Provider 初始化失败: %v", err)
+		} else {
+			mgr.Register(p)
+			log.Printf("[notification-center] 已注册阿里云短信 Provider（SignName=%s）", aliyunCfg.SignName)
+		}
+	}
+	if _, ok := mgr.Resolve(c.Notification.DefaultChannel); !ok {
+		log.Printf("[notification-center] WARN DefaultChannel=%q 没有可用的 Provider（已注册: %v），发送会失败",
+			c.Notification.DefaultChannel, mgr.Names())
+	}
 
 	return &ServiceContext{
 		Config:  c,

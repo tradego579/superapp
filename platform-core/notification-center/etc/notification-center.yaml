@@ -3,7 +3,13 @@ Host: 0.0.0.0
 Port: 9006
 
 Notification:
-  DefaultChannel: mock
+  DefaultChannel: mock     # mock=只打日志不真实发送；配齐下面 Aliyun 后改成 aliyun
   CodeExpireSeconds: 600
+  Aliyun:
+    AccessKeyId: ""        # 本地留空；生产由 deploy.sh 从 infra/deploy.env 的 ALIYUN_SMS_* 渲染
+    AccessKeySecret: ""
+    SignName: ""
+    TemplateCode: ""       # verify_code 场景模板编号，如 SMS_123456789
+    Endpoint: dysmsapi.aliyuncs.com
   Dev:
     SmsCode: "123456"   # 非空时验证码始终放行，方便本地联调；生产环境要清空这个值

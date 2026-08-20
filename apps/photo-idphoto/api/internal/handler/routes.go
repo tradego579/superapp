@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"image"
@@ -20,6 +21,7 @@ import (
 	"github.com/lumen/photo/photo-api/internal/svc"
 	"github.com/lumen/superapp-shared-go/pkg-auth"
 	commontypes "github.com/lumen/superapp-shared-go/pkg-common"
+	notificationsdk "github.com/lumen/superapp-shared-go/pkg-notification-sdk"
 
 	"github.com/disintegration/imaging"
 	"github.com/google/uuid"
@@ -170,6 +172,19 @@ func validMobile(m string) bool {
 	return mobileRe.MatchString(m)
 }
 
+// randomSmsCode 生成 6 位数字验证码（crypto/rand），仅在走真实短信通道
+// （Dev.SmsCode 为空且配了 Notify.BaseURL）时使用。
+func randomSmsCode() (string, error) {
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	for i := range b {
+		b[i] = '0' + b[i]%10
+	}
+	return string(b), nil
+}
+
 func skipSmsMobile(svcCtx *svc.ServiceContext, mobile string) bool {
 	mobile = strings.TrimSpace(mobile)
 	if !validMobile(mobile) {
@@ -242,8 +257,31 @@ func smsSend(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			// 仅本地 Dev.SmsCode 非空时回显；生产必须留空且走真实短信通道
 			out["devHint"] = "开发环境验证码 " + code
 		} else {
-			fail(w, 503, "短信通道未配置，请稍后再试")
-			return
+			// 真实通道：经 notification-center 送达（见 svc.ServiceContext.Notify）。
+			// 验证码的生成/校验仍留在本服务，notification-center 只负责送达。
+			if svcCtx.Notify == nil {
+				fail(w, 503, "短信通道未配置，请稍后再试")
+				return
+			}
+			var err error
+			code, err = randomSmsCode()
+			if err != nil {
+				fail(w, 500, "验证码生成失败，请稍后再试")
+				return
+			}
+			appID := svcCtx.Config.AppID
+			if appID == "" {
+				appID = "photo-idphoto"
+			}
+			if _, err := svcCtx.Notify.SendSMS(r.Context(), &notificationsdk.SendSMSRequest{
+				AppID:  appID,
+				Mobile: mobile,
+				Scene:  "verify_code",
+				Params: map[string]string{"code": code},
+			}); err != nil {
+				fail(w, 502, "验证码发送失败，请稍后再试")
+				return
+			}
 		}
 		svcCtx.SaveSmsCode(mobile, code)
 		ok(w, out)

@@ -8,6 +8,7 @@ import (
 	"github.com/lumen/photo/photo-api/internal/config"
 	"github.com/lumen/photo/photo-api/internal/model"
 	"github.com/lumen/superapp-shared-go/pkg-auth"
+	notificationsdk "github.com/lumen/superapp-shared-go/pkg-notification-sdk"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -18,6 +19,9 @@ type ServiceContext struct {
 	Config config.Config
 	DB     *gorm.DB
 	JWT    *auth.JWTConfig
+	// Notify 短信发送客户端（调 notification-center）。Config.Notify.BaseURL
+	// 为空时为 nil，smsSend 会按"短信通道未配置"返回 503。
+	Notify *notificationsdk.Client
 	smsMu  sync.Mutex
 	smsMap map[string]smsEntry
 }
@@ -53,6 +57,11 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		expire = 7 * 24 * time.Hour
 	}
 
+	var notify *notificationsdk.Client
+	if base := c.Notify.BaseURL; base != "" {
+		notify = notificationsdk.NewClient(base)
+	}
+
 	return &ServiceContext{
 		Config: c,
 		DB:     db,
@@ -61,6 +70,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 			Issuer:    "photo-api",
 			Expire:    expire,
 		},
+		Notify: notify,
 		smsMap: make(map[string]smsEntry),
 	}
 }
