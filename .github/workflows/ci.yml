@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: go.work.sum
+      - name: build & test all go modules
+        run: |
+          set -e
+          # 与 go.work 的 use 列表保持一致
+          for m in \
+            shared-libs/go \
+            platform-core/auth-center \
+            platform-core/payment-center \
+            platform-core/storage-center \
+            platform-core/notification-center \
+            platform-core/admin-console/admin-api \
+            apps/photo-idphoto/api \
+            apps/incense-wish/api \
+            apps/health-recorder/api \
+            apps/spin-decide/api \
+            apps/gibberish-gen/api \
+            apps/zodiac-fortune/api \
+          ; do
+            echo "== $m =="
+            (cd "$m" && go build ./... && go test ./...)
+          done
+
+  create-app-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: scaffold a demo app and verify output
+        run: |
+          set -e
+          node tools/create-app-cli/index.js ci-demo-app --name "CI演示" --port 9900
+          test -f apps/ci-demo-app/app.yaml
+          test -f apps/ci-demo-app/api/go.mod
+          node -e "JSON.parse(require('fs').readFileSync('apps/ci-demo-app/client-uniapp/package.json','utf8')); console.log('generated package.json 合法')"
+          grep -q "ci-demo-app" go.work || (echo 'go.work 未注册 ci-demo-app' && exit 1)
+
+  admin-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: platform-core/admin-console/admin-ui/package-lock.json
+      - name: build admin-ui
+        run: |
+          cd platform-core/admin-console/admin-ui
+          npm ci
+          npm run build
