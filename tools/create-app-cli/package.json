@@ -1,0 +1,12 @@
+{
+  "name": "create-app-cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "superApp 新 App 脚手架：生成 apps/<id> 目录、go-zero API 骨架、client-uniapp 骨架、app.yaml，并把新服务注册进 go.work",
+  "bin": {
+    "create-superapp": "./index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

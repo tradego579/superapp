@@ -1,0 +1,14 @@
+{
+  "name": "@superapp/uniapp-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "多 App 共享的 UniApp 运行时能力：登录态/请求封装/支付调起/通用 UI 组件等，从 photo-idphoto 的 Shopro 框架里抽出来。当前仍内置部分 Shopro 电商能力（分销/购物车/积分商城/钱包等），未做彻底的通用/业务拆分，详见本仓库 README「2026-08-12 补充」一节。",
+  "main": "index.js",
+  "peerDependencies": {
+    "pinia": "2.1.4",
+    "pinia-plugin-persist-uni": "^1.2.0",
+    "lodash": "^4.17.21",
+    "dayjs": "^1.11.7",
+    "luch-request": "^3.0.8"
+  }
+}

@@ -1,0 +1,35 @@
+# App 注册信息：参考华为应用市场「上柱香许愿助手」(C108523273)
+# https://appgallery.huawei.com/app/C108523273
+
+app_id: incense-wish
+name: 上柱香许愿助手
+description: 模拟上香烧烛的祈福许愿 App；绿色无烟，用于许愿、祈福、思念、专注冥想
+
+client:
+  type: uniapp
+  path: apps/incense-wish/client-uniapp
+  targets: [h5, mp-weixin, app]
+
+api:
+  path: apps/incense-wish/api
+  framework: go-zero
+  module: github.com/lumen/superapp-incense-wish
+
+depends_on:
+  - auth-center      # 计划接入；当前游客态本地 X-Guest-Id，auth-center 仍单 App
+  - admin-console    # 后台多租户已有 app_id / SysRoleApp，后续挂运营数据
+  # 本期 MVP 不依赖：
+  # - ai-engine
+  # - payment-center
+  # - storage-center
+
+deploy:
+  topology: shared
+  domain: incense.example.com
+  api_port: 9010
+
+reference:
+  store: huawei-appgallery
+  app_id: C108523273
+  name: 上柱香许愿助手
+  url: https://appgallery.huawei.com/app/C108523273

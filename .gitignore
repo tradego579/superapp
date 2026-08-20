@@ -1,0 +1,35 @@
+# 本地一键启停产生的运行时目录
+.dev/
+
+# 生产构建产物
+dist/
+
+# 前端依赖与 UniApp 打包产物
+node_modules/
+unpackage/
+
+# 运行时产出
+uploads/
+logs/
+*.log
+
+# 浏览器自动化调试残留
+.playwright-cli/
+
+# 部署时临时写入的 H5 环境
+**/.env.production.local
+**/.hbuilderx-pack.json
+
+# 本地密钥 / 部署私有配置
+infra/deploy.env
+infra/**/.infra.env
+*.pem
+*.key
+
+# Go / IDE
+.gocache/
+.gopath/
+.idea/
+.vscode/
+*.swp
+.DS_Store

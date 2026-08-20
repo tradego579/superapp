@@ -1,0 +1,55 @@
+{
+    "name" : "胡言乱语生成器",
+    "appid" : "__UNI__1BA92DB",
+    "description" : "",
+    "versionName" : "0.1.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "app-plus" : {
+        "usingComponents" : true,
+        "nvueStyleCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "modules" : {},
+        "distribute" : {
+            "android" : {
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>"
+                ],
+                "packagename" : "cn.superapp.gibberish",
+                "usesCleartextTraffic" : true,
+                "minSdkVersion" : 21
+            },
+            "ios" : {
+                "dSYMs" : false
+            },
+            "sdkConfigs" : {}
+        }
+    },
+    "quickapp" : {},
+    "mp-weixin" : {
+        "appid" : "",
+        "setting" : {
+            "urlCheck" : false
+        },
+        "usingComponents" : true
+    },
+    "h5" : {
+        "title" : "胡言乱语生成器",
+        "devServer" : {
+            "host" : "127.0.0.1",
+            "port" : 3040,
+            "https" : false
+        },
+        "router" : {
+            "mode" : "hash",
+            "base" : "./"
+        }
+    }
+}

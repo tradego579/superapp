@@ -1,0 +1,31 @@
+# App 注册信息：每个 App 一份，描述它是谁、依赖哪些平台能力、部署拓扑是什么样的。
+# 这份配置目前是文档性质（auth-center 真正建成之前，先手工登记在这里当唯一事实来源）；
+# auth-center 落地后，这里的 app_id/secret 应该改成从 auth-center 管理台里读取。
+
+app_id: photo-idphoto
+name: 最美电子证件照
+description: 多尺寸 · 美颜 · 换装 的智能证件照生成 App
+
+client:
+  type: uniapp
+  path: apps/photo-idphoto/client-uniapp
+  targets: [h5, mp-weixin, app]
+
+api:
+  path: apps/photo-idphoto/api
+  framework: go-zero
+  module: github.com/lumen/photo/photo-api
+
+depends_on:
+  - auth-center      # 登录鉴权（当前阶段：本地引用 pkg-auth，尚未接入独立服务）
+  - ai-engine         # 抠图 / 证件照生成 / 人脸检测,已是独立服务
+  - payment-center    # 微信/支付宝/宝付代扣（当前阶段：逻辑内嵌在 admin-api，尚未独立）
+  - storage-center     # 图片存储（当前阶段：本地磁盘 uploads/，尚未独立）
+  - admin-console     # 后台管理（订单、模板、用户）
+
+deploy:
+  # 默认和其他 App 共用服务器；如果这个 App 流量起来了，把下面改成 dedicated，
+  # 参照 docs/架构设计.md 第四节第 8 点单独给它配服务器/数据库/AI 引擎实例。
+  topology: shared   # shared | dedicated
+  domain: photo.example.com
+  api_port: 9002

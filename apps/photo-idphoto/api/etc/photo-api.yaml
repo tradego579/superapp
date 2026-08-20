@@ -1,0 +1,43 @@
+Name: photo-api
+Host: 0.0.0.0
+Port: 9002
+# AI 生成耗时较长（CPU 推理），放宽请求超时与上传体积
+Timeout: 60000
+MaxBytes: 12582912
+
+# C 端业务库（用户/订单/会员），与 admin-api 的 PhotoDB 必须是同一库
+DB:
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=photo sslmode=disable
+
+Auth:
+  AccessSecret: photo-api-jwt-secret-2026
+  AccessExpire: 604800
+  SkipSmsMobiles: "17376202088"
+  AllowSimLogin: true
+
+AppID: photo-idphoto
+
+# 开发态：任意手机号 + 验证码 123456 可登录；短信不真实发送
+Dev:
+  SmsCode: "123456"
+  MockPay: true
+
+Pay:
+  AdminURL: http://127.0.0.1:9001
+  Channel: alipay
+
+# AI 图像处理：模型/动态库缺失时优雅降级，抠图类接口返回 503
+AI:
+  ModelPath: ./models/u2net_human_seg.onnx
+  ORTLibPath: ""        # 空时依次尝试 ./lib/libonnxruntime.so(或 .dylib)、系统库
+  CascadePath: ./assets/facefinder
+  MaxSide: 1280
+
+Storage:
+  UploadDir: ./uploads
+  PublicBase: /uploads
+
+Version:
+  Latest: "1.0.0"
+  MinSupport: "1.0.0"
+  Url: ""

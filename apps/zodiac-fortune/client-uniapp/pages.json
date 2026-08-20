@@ -1,0 +1,57 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": { "^su-(.*)": "@superapp/uniapp-core/ui/su-$1/su-$1.vue" }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "星座", "backgroundColor": "#f6f7f8" }
+    },
+    {
+      "path": "pages/explore/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "测试", "backgroundColor": "#f6f7f8" }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的", "backgroundColor": "#f6f7f8" }
+    },
+    {
+      "path": "pages/sign/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "星座详情", "backgroundColor": "#1a1033" }
+    },
+    {
+      "path": "pages/match/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "星座配对", "backgroundColor": "#1a1033" }
+    },
+    {
+      "path": "pages/rank/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "星座排行", "backgroundColor": "#1a1033" }
+    },
+    {
+      "path": "pages/test/play",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "心理测试", "backgroundColor": "#1a1033" }
+    },
+    {
+      "path": "pages/combo/index",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "生肖血型", "backgroundColor": "#1a1033" }
+    }
+  ],
+  "tabBar": {
+    "color": "#a5a5ab",
+    "selectedColor": "#62c7c9",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "星座", "iconPath": "static/tab/home.png", "selectedIconPath": "static/tab/home-active.png" },
+      { "pagePath": "pages/explore/index", "text": "测试", "iconPath": "static/tab/test.png", "selectedIconPath": "static/tab/test-active.png" },
+      { "pagePath": "pages/mine/index", "text": "我的", "iconPath": "static/tab/mine.png", "selectedIconPath": "static/tab/mine-active.png" }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "星座运势大全",
+    "navigationBarBackgroundColor": "#f6f7f8",
+    "backgroundColor": "#f6f7f8"
+  }
+}

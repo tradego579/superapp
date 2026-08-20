@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>支付结果</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+        color: #697287;
+        background: #f7f8fc;
+      }
+    </style>
+  </head>
+  <body>
+    <p>正在返回订单…</p>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var orderNo = q.get("out_trade_no") || q.get("orderNo") || "";
+        var base = location.pathname.replace(/pay\/return\/?$/, "");
+        if (!base.endsWith("/")) base += "/";
+        location.replace(base + "#/pages/zjz/pay/result?orderNo=" + encodeURIComponent(orderNo));
+      })();
+    </script>
+  </body>
+</html>

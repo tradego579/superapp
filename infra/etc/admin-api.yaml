@@ -1,0 +1,49 @@
+# 管理端 API（生产 · :9001）
+# DB/Redis 由 deploy-photo.sh 按 deploy.env 渲染；亦可手工改
+Name: admin-api
+Host: 0.0.0.0
+Port: 9001
+
+DB:
+  DataSource: host=127.0.0.1 port=6001 user=photo password=photo_pass_2026 dbname=jishijipu_admin sslmode=disable
+
+Redis:
+  Host: 127.0.0.1:6066
+  Type: node
+  Pass:
+
+Auth:
+  AccessSecret: photo-admin-jwt-secret-change-me
+  AccessExpire: 86400
+
+Storage:
+  Provider: local
+  LocalPath: ./uploads
+  MinioEndpoint:
+  MinioAccessKey:
+  MinioSecretKey:
+  MinioBucket:
+  MinioUseSSL: false
+  OSSAccessKey:
+  OSSSecretKey:
+  OSSEndpoint:
+  OSSBucket:
+
+Payment:
+  DefaultChannel: baofu
+  TaxRate: 0.06
+  Baofu:
+    Enabled: true
+    Sandbox: true
+    MemberId: ""
+    TerminalId: ""
+    Version: "4.0.0.0"
+    GatewayURL: "https://vgw.baofoo.com/cutpayment/protocol/backTransRequest"
+    NotifyURL: "http://45.197.12.138:9002/api/v1/pay/baofu/notify"
+    MerchantPrivateKeyPath: ""
+    BaofuPublicKeyPath: ""
+
+Log:
+  Level: info
+  Mode: file
+  Path: logs

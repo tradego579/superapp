@@ -1,0 +1,10 @@
+Name: zodiac-fortune
+Host: 0.0.0.0
+Port: 9014
+Timeout: 30000
+CpuThreshold: 0
+
+AppID: zodiac-fortune
+
+DB:
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=jishijipu_admin sslmode=disable

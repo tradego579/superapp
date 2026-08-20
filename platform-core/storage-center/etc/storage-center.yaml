@@ -1,0 +1,16 @@
+Name: storage-center
+Host: 0.0.0.0
+Port: 9005
+
+Storage:
+  # 本地起 MinIO 的话：docker run -p 9000:9000 -p 9001:9001 minio/minio server /data --console-address ":9001"
+  Endpoint: 127.0.0.1:9000
+  AccessKey: minioadmin
+  SecretKey: minioadmin
+  UseSSL: false
+  Bucket: superapp
+  # 留空则下载走签名 URL（私有读）；挂了 CDN/反代之后填公网域名，下载接口
+  # 就直接拼 URL 不再签名（public 读场景，比如证件照生成结果这种要在小程序里
+  # 直接 <image> 展示的图片）
+  PublicBaseURL: ""
+  PresignExpireSeconds: 900

@@ -1,0 +1,27 @@
+Name: payment-center
+Host: 0.0.0.0
+Port: 9004
+
+# 字段照抄 admin-api/etc/*.yaml 的 Payment 段，真要接的时候把 admin-api 那边的
+# 实际密钥路径/商户号原样复制过来即可，字段名一模一样
+Payment:
+  DefaultChannel: baofu
+  TaxRate: 0.06
+  Baofu:
+    Enabled: true
+    Sandbox: true
+    MemberId: ""
+    TerminalId: ""
+    Version: "4.0.0.0"
+    GatewayURL: "https://vgw.baofoo.com/cutpayment/protocol/backTransRequest"
+    NotifyURL: "https://your.domain/internal/v1/pay/notify/baofu"
+    MerchantPrivateKeyPath: ""
+    BaofuPublicKeyPath: ""
+  Alipay:
+    Enabled: true
+    Sandbox: true
+    AppId: ""
+    NotifyURL: "https://www.dogxfast.com/api/v1/pay/notify/alipay"
+    ReturnURL: "https://www.dogxfast.com/a/photo/pay/return"
+    QuitURL: "https://www.dogxfast.com/a/photo/"
+    ProductCode: QUICK_WAP_WAY

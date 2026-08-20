@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: ai-engine
+  description: |
+    证件照 AI 推理服务（Python 3.10 + FastAPI + ONNX Runtime，CPU 推理，全局并发信号量 = 1）。
+    源码：platform-core/ai-engine（`app/main.py` 是路由入口）。
+
+    这份契约是从 `app/main.py` + `app/services/*.py` 的源码手工核对出来的，不是运行时自动生成的
+    （这个仓库当前的沙盒环境装不了 fastapi/uvicorn，PyPI 网络请求被拦截，没法起服务用
+    `/openapi.json` 反推）。对着源码逐个路由核对过一遍，但如果你本地把服务跑起来了，
+    建议用 FastAPI 自带的 `/openapi.json` 校验一下这份文件有没有偏差。
+
+    **重要**：目前 `apps/photo-idphoto/api` 并没有通过 HTTP 调用这个服务——它在
+    `internal/ai/` 下用 Go 直接调 onnxruntime 库，自己实现了一遍抠图/证件照生成/质量检测
+    /人脸检测，跟这个 Python 服务是两份平行的独立实现。这份契约 + `pkg-ai-sdk` 是为"以后
+    某个 App 想直接调这个中台服务"准备的基础设施，不是把现有代码换了个调用方式；两份实现
+    要不要合并、怎么合并，是另一个需要单独决定的架构问题，见
+    `platform-core/ai-engine/README.md` 里的说明。
+  version: "0.1.0"
+servers:
+  - url: http://127.0.0.1:8001
+    description: 本机 8001 端口（默认只监听 127.0.0.1，由 Nginx / 业务 API 同机转发，不对公网暴露）
+
+security:
+  - internalToken: []
+
+paths:
+  /internal/v1/health:
+    get:
+      summary: 健康检查
+      description: 唯一不需要鉴权的接口。
+      security: []
+      operationId: health
+      responses:
+        "200":
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
+                      model_loaded:
+                        type: boolean
+                        description: 分割模型（u2net）是否已加载
+                      model_path:
+                        type: string
+                      gpu:
+                        type: boolean
+                        example: false
+
+  /internal/v1/quality:
+    post:
+      summary: 质量检测（亮度 / 清晰度 / 人脸数）
+      operationId: checkQuality
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageReq"
+      responses:
+        "200":
+          description: 成功（业务失败也走这个状态码，看 data 里的 pass 字段）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+                properties:
+                  data:
+                    $ref: "#/components/schemas/QualityResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /internal/v1/compliance:
+    post:
+      summary: 合规检测（人脸占比 / 居中 / 留白 / 双眼可见 / 人脸完整）
+      operationId: checkCompliance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageReq"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ComplianceResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /internal/v1/idphoto:
+    post:
+      summary: 证件照生成（分割 + 换底 + 智能裁切 + 美颜 + 可选水印/换装/高清图）
+      operationId: generateIdPhoto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdPhotoReq"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/IdPhotoResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: 分割模型未就绪（模型文件缺失）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /internal/v1/tools/recolor:
+    post:
+      summary: 换底（不裁切，保持原尺寸）
+      operationId: recolor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecolorReq"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/RecolorResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: 分割模型未就绪
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /internal/v1/layout:
+    post:
+      summary: 6 寸相纸拼版（1200x1800，6 张=2列3行，8 张=2列4行）
+      operationId: layout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LayoutReq"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/LayoutResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: 内部服务间调用 Token，环境变量 INTERNAL_TOKEN（默认 dev-internal-token，生产必须改）
+
+  responses:
+    Unauthorized:
+      description: X-Internal-Token 缺失或不对
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    Envelope:
+      type: object
+      description: 成功响应统一外层。业务失败（模型未就绪 503 除外）仍然是 200，用 code 字段区分。
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+          example: ok
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 400=业务参数错误 / 401=未授权 / 500=服务异常 / 503=模型未就绪
+        msg:
+          type: string
+
+    ImageReq:
+      type: object
+      required: [image_path]
+      properties:
+        image_path:
+          type: string
+          description: 服务器本地绝对路径（跟 photo-api 同机部署，图片通过文件路径传递，不是 multipart 上传）
+
+    QualityResult:
+      type: object
+      properties:
+        pass:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+          description: 不通过原因（面向 C 端用户的中文提示）
+        face:
+          type: object
+          nullable: true
+          properties:
+            x: { type: integer }
+            y: { type: integer }
+            w: { type: integer }
+            h: { type: integer }
+        metrics:
+          type: object
+          properties:
+            brightness: { type: number, format: float }
+            sharpness: { type: number, format: float }
+            face_count: { type: integer }
+
+    ComplianceIssue:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [no_face, multi_face, face_too_small, face_too_large, off_center, no_headroom, eyes_not_visible, face_incomplete]
+        message:
+          type: string
+        box:
+          type: object
+          nullable: true
+          properties:
+            x: { type: integer }
+            y: { type: integer }
+            w: { type: integer }
+            h: { type: integer }
+
+    ComplianceResult:
+      type: object
+      properties:
+        pass:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceIssue"
+
+    IdPhotoReq:
+      type: object
+      required: [image_path, out_dir]
+      properties:
+        image_path:
+          type: string
+        out_dir:
+          type: string
+          description: 结果图输出目录（服务器本地绝对路径）
+        width:
+          type: integer
+          default: 295
+        height:
+          type: integer
+          default: 413
+        background:
+          type: string
+          default: blue
+          description: "red | blue | white | #RRGGBB"
+        beautify:
+          type: boolean
+          default: true
+        watermark:
+          type: boolean
+          default: false
+        hd:
+          type: boolean
+          default: false
+          description: 是否额外生成 2 倍尺寸高清图
+        cloth_path:
+          type: string
+          default: ""
+          description: 可选：正装模板 PNG（含透明通道）的服务器本地绝对路径，用于简化换装
+
+    IdPhotoResult:
+      type: object
+      properties:
+        result_path:
+          type: string
+        hd_path:
+          type: string
+          nullable: true
+        processing_ms:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+
+    RecolorReq:
+      type: object
+      required: [image_path, out_dir]
+      properties:
+        image_path:
+          type: string
+        out_dir:
+          type: string
+        background:
+          type: string
+          default: blue
+
+    RecolorResult:
+      type: object
+      properties:
+        result_path:
+          type: string
+        processing_ms:
+          type: integer
+
+    LayoutReq:
+      type: object
+      required: [image_path, out_dir]
+      properties:
+        image_path:
+          type: string
+        out_dir:
+          type: string
+        count:
+          type: integer
+          enum: [6, 8]
+          default: 6
+        photo_w:
+          type: integer
+          default: 295
+        photo_h:
+          type: integer
+          default: 413
+
+    LayoutResult:
+      type: object
+      properties:
+        result_path:
+          type: string
+        processing_ms:
+          type: integer

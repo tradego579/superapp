@@ -1,0 +1,32 @@
+# App 注册信息：由 tools/create-app-cli 生成，字段含义/写法照抄
+# apps/photo-idphoto/app.yaml——这份配置目前是文档性质（auth-center 真正建成、
+# 有管理台之前，先手工登记在这里当唯一事实来源）。
+
+app_id: gibberish-gen
+name: 胡言乱语生成器
+description: 语言艺术的天花板
+
+client:
+  type: uniapp
+  path: apps/gibberish-gen/client-uniapp
+  targets: [h5, mp-weixin, app]
+
+api:
+  path: apps/gibberish-gen/api
+  framework: go-zero
+  module: github.com/lumen/superapp-gibberish-gen
+
+depends_on:
+  - auth-center      # 登录鉴权：见 platform-core/auth-center/README.md，目前只支持单 App，
+                      # 接入前先读那份 README「现状与范围」
+  - ai-engine         # 抠图/证件照生成/人脸检测等 AI 能力，见 platform-core/ai-engine
+  - payment-center    # 支付，见 platform-core/payment-center/README.md（涉及真实资金，务必先读）
+  - storage-center    # 对象存储，见 platform-core/storage-center/README.md
+  - admin-console     # 后台管理
+
+deploy:
+  # 默认和其他 App 共用服务器；流量起来之后再考虑 dedicated（独立部署），
+  # 参照 docs/架构设计.md 第四节第 8 点
+  topology: shared   # shared | dedicated
+  domain: TODO.example.com
+  api_port: 9013

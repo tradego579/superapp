@@ -1,0 +1,24 @@
+# C 端 API（生产 · :9002）
+Name: photo-api
+Host: 0.0.0.0
+Port: 9002
+
+DB:
+  DataSource: host=127.0.0.1 port=6001 user=photo password=photo_pass_2026 dbname=photo sslmode=disable
+
+Auth:
+  AccessSecret: photo-api-jwt-secret-change-me
+  AccessExpire: 604800
+  SkipSmsMobiles: "17376202088"
+  AllowSimLogin: true
+
+AppID: photo-idphoto
+
+Dev:
+  SmsCode: ""
+  MockPay: false
+
+Log:
+  Level: info
+  Mode: file
+  Path: logs

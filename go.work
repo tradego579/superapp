@@ -1,0 +1,19 @@
+go 1.25
+
+// 本地开发工作区：让 IDE / go build 能同时解析 shared-go-libs 和各服务的代码，
+// 不需要先把 shared-go-libs 发布到私有 registry。正式多仓库拆分后，这个文件
+// 只保留在这个"总览"目录里做本地联调用，各服务自己的仓库不需要带它。
+use (
+	./shared-libs/go
+	./apps/photo-idphoto/api
+	./platform-core/admin-console/admin-api
+	./platform-core/auth-center
+	./platform-core/payment-center
+	./platform-core/storage-center
+	./platform-core/notification-center
+	./apps/incense-wish/api
+	./apps/health-recorder/api
+	./apps/spin-decide/api
+	./apps/gibberish-gen/api
+	./apps/zodiac-fortune/api
+)

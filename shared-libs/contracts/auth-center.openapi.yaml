@@ -1,0 +1,168 @@
+openapi: 3.0.3
+info:
+  title: auth-center
+  description: |
+    手机号 + 验证码登录服务（Go + go-zero + PostgreSQL/GORM）。
+    源码：platform-core/auth-center（`internal/handler/routes.go` 是路由入口）。
+
+    这份契约是从源码手工核对出来的，不是运行时自动生成的（这个仓库当前的沙盒环境
+    没有 Go 工具链，没法起服务反推）。
+
+    **重要**：这份契约只覆盖 auth-center 这个新服务自己的两个接口
+    （sms/send、sms/login）。`apps/photo-idphoto/api` 有自己一套等价但路径不同的
+    `/api/v1/auth/sms/*` 接口，行为一致但目前**没有**切过来调用这个服务——两边是
+    平行实现，见 `platform-core/auth-center/README.md`。也没有做 app_id 动态多租户
+    （这个服务目前只服务配置里写死的单个 App，见同一份 README）。
+  version: "0.1.0"
+servers:
+  - url: http://127.0.0.1:9003
+    description: 本机 9003 端口，内部服务间调用，不建议直接暴露公网
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      operationId: health
+      responses:
+        "200":
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          service:
+                            type: string
+                            example: auth-center
+
+  /internal/v1/auth/sms/send:
+    post:
+      summary: 发送登录验证码
+      description: |
+        目前没有接真实短信网关（跟 `notification-center` v1 现状一样），验证码通过
+        `devHint` 字段直接在响应里返回，方便开发/联调；生产环境部署前必须清空
+        `etc/auth-center.yaml` 里的 `Dev.SmsCode`，否则任何验证码都会被固定值放行。
+      operationId: smsSend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile]
+              properties:
+                mobile:
+                  type: string
+                  example: "13800000000"
+      responses:
+        "200":
+          description: 成功（手机号为空时也是 200，看 code 字段）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          sent:
+                            type: boolean
+                            example: true
+                          devHint:
+                            type: string
+                            description: 开发环境验证码明文提示，格式"开发环境验证码 123456"
+        "400":
+          $ref: "#/components/responses/BizError"
+
+  /internal/v1/auth/sms/login:
+    post:
+      summary: 验证码登录
+      description: |
+        验证码校验通过后：手机号不存在则自动注册（昵称默认"用户"+手机号后四位），
+        再签发 JWT（`pkg-auth` 格式，10 分钟一次性验证码，一致则删除）。
+      operationId: smsLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile, code]
+              properties:
+                mobile:
+                  type: string
+                code:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/TokenResult"
+        "400":
+          $ref: "#/components/responses/BizError"
+
+components:
+  responses:
+    BizError:
+      description: 业务错误（参数缺失/验证码不对等），HTTP 状态码仍是 200，看 code 字段
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+          example: ok
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 400
+        msg:
+          type: string
+
+    TokenResult:
+      type: object
+      properties:
+        token:
+          type: string
+        expireAt:
+          type: string
+          format: date-time
+          description: RFC3339，跟 etc/auth-center.yaml 的 Auth.AccessExpire（秒）对应
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+            mobile:
+              type: string
+            nickname:
+              type: string
+            avatar:
+              type: string

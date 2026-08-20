@@ -1,0 +1,92 @@
+@import './tools';
+@import './ui';
+
+/* 字体文件 */
+@font-face {
+  font-family: OPPOSANS;
+  src: url('~@/sheep/scss/font/OPPOSANS-M-subfont.ttf');
+}
+.font-OPPOSANS {
+  font-family: OPPOSANS;
+}
+page {
+  -webkit-overflow-scrolling: touch; // 解决ios滑动不流畅
+  height: 100%;
+  width: 100%;
+  // font-family: OPPOSANS;
+  word-break: break-all; //英文文本不换行
+  white-space: normal;
+  background-color: $bg-page;
+  color: $dark-3;
+}
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  color: transparent;
+  display: none;
+}
+
+// ==================== H5 桌面端手机壳 ====================
+// 桌面浏览器访问时，将页面限制为手机宽度居中显示，
+// 并让 tabbar / 导航栏 / 底部弹层等 fixed 元素跟随容器居中。
+// 注意：fixed 元素若同时设 left/right 与 width:100%，width 会按视口计算并忽略 right，
+// 必须显式 width/max-width 才能与壳同宽。
+// PC 商城（pages/pcshop）会跳转到 /static/pcshop 宽屏静态页，不受此壳影响。
+/* #ifdef H5 */
+@media screen and (min-width: 600px) {
+  :root {
+    --h5-shell-width: 460px;
+    --window-left: calc((100vw - var(--h5-shell-width)) / 2) !important;
+    --window-right: calc((100vw - var(--h5-shell-width)) / 2) !important;
+    --window-margin: calc((100vw - var(--h5-shell-width)) / 2) !important;
+  }
+
+  html,
+  body {
+    background: #eceef3 !important;
+  }
+
+  #app {
+    min-height: 100%;
+  }
+
+  uni-app {
+    display: block !important;
+    width: var(--h5-shell-width) !important;
+    max-width: var(--h5-shell-width) !important;
+    margin: 0 auto !important;
+    background: #fff;
+    box-shadow: 0 0 32px rgba(15, 23, 42, 0.12);
+    position: relative;
+  }
+
+  // 壳内 fixed 层：与主内容同宽、水平居中（不用 transform，避免子孙 fixed 错位）
+  .u-tabbar--fixed,
+  .uni-popup.bottom,
+  .uni-mask,
+  .u-modal,
+  .uni-popup__mask,
+  .ui-fixed-box.fixed,
+  .uni-toast,
+  .uni-tabbar,
+  .uni-tabbar-bottom,
+  .uni-modal,
+  .ui-modal,
+  .su-popup,
+  .ui-popup {
+    left: calc((100vw - var(--h5-shell-width)) / 2) !important;
+    right: auto !important;
+    width: var(--h5-shell-width) !important;
+    max-width: var(--h5-shell-width) !important;
+    box-sizing: border-box !important;
+  }
+
+  // 全屏遮罩仍铺满壳宽即可（上面已限宽）；若有居中弹窗保持壳内
+  .uni-popup.center,
+  .u-popup {
+    left: calc((100vw - var(--h5-shell-width)) / 2) !important;
+    width: var(--h5-shell-width) !important;
+    max-width: var(--h5-shell-width) !important;
+  }
+}
+/* #endif */

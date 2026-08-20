@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: storage-center
+  description: |
+    MinIO/S3 兼容对象存储网关（Go + go-zero + minio-go/v7）。
+    源码：platform-core/storage-center（`internal/handler/routes.go` 是路由入口）。
+
+    这份契约是从源码手工核对出来的，不是运行时自动生成的（沙盒没有 Go 工具链）。
+
+    **重要**：目前没有服务在用这个网关——`apps/photo-idphoto/api` 的上传接口还是
+    存本地磁盘 `uploads/` 目录，没有切过来。隔离方式是 `app_id` 前缀
+    （`<app_id>/<日期>/<uuid>.<ext>`），不是每个 App 一个 bucket，所有 App 共用同一个
+    bucket。详见 `platform-core/storage-center/README.md`。
+  version: "0.1.0"
+servers:
+  - url: http://127.0.0.1:9005
+    description: 本机 9005 端口，内部服务间调用，不建议直接暴露公网
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      operationId: health
+      responses:
+        "200":
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          service:
+                            type: string
+                            example: storage-center
+
+  /internal/v1/storage/presign-upload:
+    post:
+      summary: 签发直传 URL
+      description: |
+        调用方（浏览器/客户端）用 PUT 方法把文件体直接发到 upload_url，不经过业务服务器中转。
+        object_key 由服务端生成（`<app_id>/<日期>/<uuid>.<ext>`），扩展名从 filename 里取，
+        只允许 `[a-zA-Z0-9_.-]` 字符（跟 photo-idphoto/api 本地上传接口的文件名校验规则一致）。
+      operationId: presignUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [app_id, filename]
+              properties:
+                app_id:
+                  type: string
+                  example: photo-idphoto
+                filename:
+                  type: string
+                  description: 只用来推断扩展名，不会原样用作 object_key
+                  example: avatar.jpg
+                content_type:
+                  type: string
+                  example: image/jpeg
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          object_key:
+                            type: string
+                          upload_url:
+                            type: string
+                          method:
+                            type: string
+                            example: PUT
+                          expire_at:
+                            type: string
+                            format: date-time
+                          content_type:
+                            type: string
+                            description: 仅当请求里传了 content_type 才会出现
+                          public_url:
+                            type: string
+                            description: 仅当配置了 Storage.PublicBaseURL 才会出现
+        "400":
+          $ref: "#/components/responses/BizError"
+
+  /internal/v1/storage/presign-download:
+    post:
+      summary: 签发下载 URL
+      description: |
+        如果配置了 Storage.PublicBaseURL，直接拼公开 URL 返回（不签名，适用于公开读的
+        bucket）；否则签发一个有时效的私有下载 URL。app_id 传了的话会校验 object_key
+        是不是这个 app_id 前缀开头，防止跨 App 越权访问。
+      operationId: presignDownload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object_key]
+              properties:
+                app_id:
+                  type: string
+                object_key:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          download_url:
+                            type: string
+                          public:
+                            type: boolean
+                          expire_at:
+                            type: string
+                            format: date-time
+                            description: 仅私有签名 URL（public=false）才会出现
+        "400":
+          $ref: "#/components/responses/BizError"
+        "403":
+          description: object_key 不属于传入的 app_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /internal/v1/storage/delete:
+    post:
+      summary: 删除对象
+      operationId: deleteObject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object_key]
+              properties:
+                app_id:
+                  type: string
+                object_key:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          deleted:
+                            type: boolean
+                            example: true
+        "400":
+          $ref: "#/components/responses/BizError"
+        "403":
+          description: object_key 不属于传入的 app_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  responses:
+    BizError:
+      description: 业务错误，HTTP 状态码仍是 200，看 code 字段
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+          example: ok
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string

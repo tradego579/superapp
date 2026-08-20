@@ -1,0 +1,534 @@
+openapi: 3.0.3
+info:
+  title: payment-center
+  description: |
+    支付网关服务（Go + go-zero）。核心签名/协议支付逻辑（`pkg/payment/`）是从
+    admin-api 逐字节复制过来的（未改动一行业务逻辑），这一层 HTTP 路由是新写的。
+    源码：platform-core/payment-center（`internal/handler/routes.go` 是路由入口）。
+
+    这份契约是从源码手工核对出来的，不是运行时自动生成的（沙盒没有 Go 工具链，
+    也没有做过任何编译/测试验证）。**这个服务涉及真实资金和银行卡信息，接入前
+    务必先读 `platform-core/payment-center/README.md`，尤其是"必须按顺序做，
+    不要跳步"那一节。**
+
+    **重要的字段命名说明**：`pkg/payment` 里的 Req/Resp struct（`CreatePaymentResp`
+    `RefundResp` `QueryResp` `NotifyResult` `PreBindCardResp` `ConfirmBindCardResp`
+    `ProtocolPayResp` `UnbindCardResp`）完全没有写 JSON tag（这是从 admin-api
+    逐字节复制过来的原样代码），所以响应体里这些字段的实际 JSON key 是 Go 导出字段名
+    本身（大写开头的 PascalCase，比如 `TransactionNo`、`ThirdPartyNo`），跟请求体
+    普遍用的 `snake_case` 不对称。这份契约按代码实际行为如实标注，不是笔误。
+
+    **`admin-api` 完全没有改动**，还在进程内直接跑它自己那份 `pkg/payment`，
+    两份代码临时共存，两边接口不通用。
+  version: "0.1.0"
+servers:
+  - url: http://127.0.0.1:9004
+    description: 本机 9004 端口，内部服务间调用，不建议直接暴露公网
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      operationId: health
+      responses:
+        "200":
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          service:
+                            type: string
+                            example: payment-center
+
+  /internal/v1/pay/create:
+    post:
+      summary: 创建支付
+      operationId: createPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                  description: 不传默认 baofu；找不到对应 Provider 返回 400
+                order_no:
+                  type: string
+                amount:
+                  type: number
+                  format: double
+                currency:
+                  type: string
+                payment_method:
+                  type: string
+                description:
+                  type: string
+                notify_url:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/CreatePaymentResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/refund:
+    post:
+      summary: 退款
+      description: |
+        **`baofu.Provider.Refund` 目前是 stub/占位实现，不是真正的退款调用**——
+        见 `platform-core/payment-center/README.md`，接真实退款之前不要在生产环境依赖这个接口。
+      operationId: refund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                transaction_no:
+                  type: string
+                refund_no:
+                  type: string
+                amount:
+                  type: number
+                  format: double
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/RefundResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/query:
+    post:
+      summary: 查询交易状态
+      operationId: queryPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                transaction_no:
+                  type: string
+                third_party_no:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/QueryResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/notify/{channel}:
+    post:
+      summary: 网关异步回调
+      description: |
+        网关直接回调这个 URL（比如 `/internal/v1/pay/notify/baofu`），channel 走
+        路径参数不是 JSON body。请求体是网关原始格式（宝付是表单编码
+        `key=value&key=value`，不是 JSON），服务端原样读 body 传给
+        `Provider.ParseNotify` 做解析 + 验签，这里不做 JSON decode。
+      operationId: payNotify
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+          example: baofu
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              description: 各渠道格式不同，宝付的具体字段见 pkg/payment/baofu/provider.go
+      responses:
+        "200":
+          description: 成功（解析/验签失败也会走 400，不代表网关侧收到失败响应——这一层目前没有专门针对网关要求的回调响应格式做适配，见 README）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/NotifyResult"
+        "400":
+          $ref: "#/components/responses/BizError"
+
+  /internal/v1/pay/protocol/prebind:
+    post:
+      summary: 预绑卡（发短信），仅支持 SubscriptionProvider（目前是 baofu）
+      operationId: prebindCard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                msg_id:
+                  type: string
+                  description: 商户流水，唯一
+                bank_code:
+                  type: string
+                  example: CCB
+                acc_no:
+                  type: string
+                  description: 银行卡号
+                id_card:
+                  type: string
+                id_holder:
+                  type: string
+                mobile:
+                  type: string
+                  description: 银行预留手机号
+                card_type:
+                  type: string
+                  description: "01 借记 02 贷记，按宝付枚举"
+                notify_url:
+                  type: string
+                client_ip:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/PreBindCardResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/protocol/confirm:
+    post:
+      summary: 确认绑卡（提交短信验证码），返回协议号
+      operationId: confirmBindCard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                msg_id:
+                  type: string
+                unique_code:
+                  type: string
+                  description: 预绑卡返回 + 短信码组合，按宝付规则组装
+                sms_code:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ConfirmBindCardResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/protocol/pay:
+    post:
+      summary: 协议号代扣（首次/续费）
+      operationId: protocolPay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                order_no:
+                  type: string
+                protocol_no:
+                  type: string
+                  description: 签约协议号
+                amount_yuan:
+                  type: number
+                  format: double
+                  description: 元，内部转分
+                notify_url:
+                  type: string
+                goods_name:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ProtocolPayResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+  /internal/v1/pay/protocol/unbind:
+    post:
+      summary: 解绑协议
+      operationId: unbindCard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  default: baofu
+                msg_id:
+                  type: string
+                protocol_no:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/UnbindCardResp"
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          $ref: "#/components/responses/ProviderError"
+
+components:
+  responses:
+    BizError:
+      description: 业务错误（参数问题、channel 不支持协议支付等），HTTP 状态码仍是 200，看 code 字段
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ProviderError:
+      description: Provider 调用失败（网关请求异常、签名失败等）
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+          example: ok
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+
+    # 下面这些 schema 的属性名是 PascalCase，如实反映 pkg/payment 里
+    # Resp struct 没有 json tag、Go 默认按导出字段名序列化的实际行为，
+    # 不是这份契约写错了大小写。
+
+    CreatePaymentResp:
+      type: object
+      properties:
+        TransactionNo:
+          type: string
+        ThirdPartyNo:
+          type: string
+        PayURL:
+          type: string
+        Status:
+          type: string
+
+    RefundResp:
+      type: object
+      properties:
+        RefundNo:
+          type: string
+        ThirdPartyNo:
+          type: string
+        Status:
+          type: string
+
+    QueryResp:
+      type: object
+      properties:
+        TransactionNo:
+          type: string
+        ThirdPartyNo:
+          type: string
+        Amount:
+          type: number
+          format: double
+        Status:
+          type: string
+        PaidAt:
+          type: string
+
+    NotifyResult:
+      type: object
+      properties:
+        TransactionNo:
+          type: string
+        ThirdPartyNo:
+          type: string
+        Amount:
+          type: number
+          format: double
+        Status:
+          type: string
+        Success:
+          type: boolean
+
+    PreBindCardResp:
+      type: object
+      properties:
+        UniqueCode:
+          type: string
+          description: 后续确认绑卡用
+        MsgID:
+          type: string
+        Raw:
+          type: object
+          additionalProperties:
+            type: string
+          description: 网关原始响应字段，透传方便排查
+
+    ConfirmBindCardResp:
+      type: object
+      properties:
+        ProtocolNo:
+          type: string
+          description: 签约协议号，后续代扣凭据
+        BankCode:
+          type: string
+        BankName:
+          type: string
+        CardTail:
+          type: string
+          description: 卡号后四位（脱敏展示）
+        MsgID:
+          type: string
+        Raw:
+          type: object
+          additionalProperties:
+            type: string
+
+    ProtocolPayResp:
+      type: object
+      properties:
+        OrderNo:
+          type: string
+        ThirdPartyNo:
+          type: string
+        Status:
+          type: string
+          description: pending / success / failed
+        AmountYuan:
+          type: number
+          format: double
+        Raw:
+          type: object
+          additionalProperties:
+            type: string
+
+    UnbindCardResp:
+      type: object
+      properties:
+        Success:
+          type: boolean
+        Raw:
+          type: object
+          additionalProperties:
+            type: string

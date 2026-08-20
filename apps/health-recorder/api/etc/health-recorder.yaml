@@ -1,0 +1,11 @@
+Name: health-recorder
+Host: 0.0.0.0
+Port: 9011
+Timeout: 30000
+CpuThreshold: 0
+
+AppID: health-recorder
+
+# 与 admin-api 共用 jishijipu_admin，后台直接查检测记录
+DB:
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=jishijipu_admin sslmode=disable

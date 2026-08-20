@@ -1,0 +1,16 @@
+# 示例模板：cp env .env 后按需修改
+# 正式可切换配置见 .env.development / .env.production，说明见 ENV.md
+# 勿把服务器 SSH/数据库密码写进本文件
+
+SHOPRO_APP_NAME = 麦麦商城
+
+# 生产：对外 HTTP（nginx 19780 反代 gateway；勿用 SSH 口 19779）
+SHOPRO_BASE_URL = http://114.215.180.117:19780
+
+# 开发：默认与远程一致；若本机起 Gateway 再改为 http://localhost:8080
+SHOPRO_DEV_BASE_URL = http://114.215.180.117:19780
+
+SHOPRO_DEV_PORT = 3001
+SHOPRO_API_PATH = /shop/api/
+SHOPRO_STATIC_URL = local
+SHOPRO_MPLIVE_ON = 0

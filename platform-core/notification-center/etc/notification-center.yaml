@@ -1,0 +1,9 @@
+Name: notification-center
+Host: 0.0.0.0
+Port: 9006
+
+Notification:
+  DefaultChannel: mock
+  CodeExpireSeconds: 600
+  Dev:
+    SmsCode: "123456"   # 非空时验证码始终放行，方便本地联调；生产环境要清空这个值

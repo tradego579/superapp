@@ -1,0 +1,211 @@
+openapi: 3.0.3
+info:
+  title: notification-center
+  description: |
+    短信统一收发服务（Go + go-zero）。
+    源码：platform-core/notification-center（`internal/handler/routes.go` 是路由入口）。
+
+    这份契约是从源码手工核对出来的，不是运行时自动生成的（沙盒没有 Go 工具链）。
+
+    **重要**：这个服务目前只注册了 `MockProvider`（打日志，不真实发送）——调研确认
+    整个仓库没有任何一处真实调用短信/推送供应商 API 的代码，见
+    `platform-core/notification-center/README.md`「现状」一节。`/internal/v1/notify/sms/send`
+    这个通用接口现在实际效果等于打一行日志。
+  version: "0.1.0"
+servers:
+  - url: http://127.0.0.1:9006
+    description: 本机 9006 端口，内部服务间调用，不建议直接暴露公网
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      operationId: health
+      responses:
+        "200":
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          service:
+                            type: string
+                            example: notification-center
+
+  /internal/v1/notify/sms/code/send:
+    post:
+      summary: 发送验证码短信
+      description: |
+        验证码场景专用：生成验证码、存内存态（10 分钟过期、一次性），同时调
+        DefaultChannel 对应的 Provider（目前只有 mock，打日志不真实发送）。
+        devHint 字段跟 auth-center 的 /internal/v1/auth/sms/send 行为对齐。
+      operationId: smsCodeSend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile]
+              properties:
+                app_id:
+                  type: string
+                mobile:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          sent:
+                            type: boolean
+                            example: true
+                          devHint:
+                            type: string
+        "400":
+          $ref: "#/components/responses/BizError"
+
+  /internal/v1/notify/sms/code/verify:
+    post:
+      summary: 校验验证码
+      operationId: smsCodeVerify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile, code]
+              properties:
+                app_id:
+                  type: string
+                mobile:
+                  type: string
+                code:
+                  type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          verified:
+                            type: boolean
+                            example: true
+        "400":
+          description: 验证码错误/过期，或参数缺失
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /internal/v1/notify/sms/send:
+    post:
+      summary: 通用短信发送（非验证码场景，比如订单通知）
+      description: |
+        不落内存态、不做校验，调用方自己保证幂等。channel 不传时用配置里的
+        DefaultChannel（目前只注册了 "mock"，传别的 channel 会 400）。
+      operationId: smsSend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile, scene]
+              properties:
+                app_id:
+                  type: string
+                mobile:
+                  type: string
+                scene:
+                  type: string
+                  description: 场景标识，用于以后选模板（比如 "order_notify"）
+                params:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: 模板变量
+                channel:
+                  type: string
+                  default: mock
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          sent:
+                            type: boolean
+                            example: true
+                          provider:
+                            type: string
+                            example: mock
+                          message_id:
+                            type: string
+        "400":
+          $ref: "#/components/responses/BizError"
+        "500":
+          description: Provider.SendSMS 返回错误
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  responses:
+    BizError:
+      description: 业务错误，HTTP 状态码仍是 200，看 code 字段
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+          example: ok
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string

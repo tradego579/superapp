@@ -1,0 +1,32 @@
+# App 注册信息：参考华为应用市场「健康记录仪-AI心率检测」(C116809315)
+# https://appgallery.huawei.com/app/C116809315
+
+app_id: health-recorder
+name: 健康记录仪
+description: 扫脸评估心率、血压、呼吸、HRV 等；结果仅供日常参考，不能替代医疗诊断
+
+client:
+  type: uniapp
+  path: apps/health-recorder/client-uniapp
+  targets: [h5, mp-weixin, app]
+
+api:
+  path: apps/health-recorder/api
+  framework: go-zero
+  module: github.com/lumen/superapp-health-recorder
+
+depends_on:
+  - auth-center
+  - admin-console
+
+deploy:
+  topology: shared
+  domain: health.example.com
+  api_port: 9011
+
+reference:
+  store: huawei-appgallery
+  app_id: C116809315
+  name: 健康记录仪-AI心率检测
+  package: com.jiankang.airecord
+  url: https://appgallery.huawei.com/app/C116809315

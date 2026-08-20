@@ -1,0 +1,82 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^su-(.*)": "@superapp/uniapp-core/ui/su-$1/su-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F7F7FB"
+      }
+    },
+    {
+      "path": "pages/record/list",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "健康记录",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F7F7FB"
+      }
+    },
+    {
+      "path": "pages/record/detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "评估报告",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F7F7FB"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的",
+        "navigationBarBackgroundColor": "#07151a",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#07151a"
+      }
+    }
+  ],
+  "tabBar": {
+    "color": "#9D98A0",
+    "selectedColor": "#FF4F57",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "测一测",
+        "iconPath": "static/tab/home.png",
+        "selectedIconPath": "static/tab/home-active.png"
+      },
+      {
+        "pagePath": "pages/record/list",
+        "text": "记录",
+        "iconPath": "static/tab/record.png",
+        "selectedIconPath": "static/tab/record-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "static/tab/mine.png",
+        "selectedIconPath": "static/tab/mine-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "健康记录仪",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F7F7FB"
+  }
+}

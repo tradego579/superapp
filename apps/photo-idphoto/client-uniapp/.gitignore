@@ -1,0 +1,14 @@
+unpackage/*
+node_modules/*
+.idea/*
+deploy.sh
+.hbuilderx/
+.vscode/
+**/.DS_Store
+.env
+.env.local
+.env.*.local
+yarn.lock
+package-lock.json
+pnpm-lock.yaml
+*.keystore

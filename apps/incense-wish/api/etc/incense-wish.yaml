@@ -1,0 +1,9 @@
+Name: incense-wish
+Host: 0.0.0.0
+Port: 9010
+
+AppID: incense-wish
+
+# 与 admin-api 共用 jishijipu_admin，后台才能直接查祈愿/上香
+DB:
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=jishijipu_admin sslmode=disable

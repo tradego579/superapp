@@ -1,0 +1,43 @@
+/* 对齐 h5-photo-app globals.css */
+$primary: #5147ee;
+$primary-dark: #4138d5;
+$primary-soft: #efefff;
+$primary-faint: #f7f6ff;
+$bg: #f7f8fc;
+$card: #ffffff;
+$text: #151a2d;
+$muted: #697287;
+$light: #9aa3b7;
+$border: #e9ebf3;
+$vip: #1a1a2e;
+$vip-fg: #d4af37;
+$vip-light: #2c2c3e;
+$success: #34c759;
+$warning: #ff9500;
+$danger: #ff3b30;
+$radius-sm: 18rpx;
+$radius: 26rpx;
+$radius-lg: 34rpx;
+$shadow-sm: 0 4rpx 14rpx rgba(28, 35, 64, 0.06);
+$shadow: 0 10rpx 30rpx rgba(28, 35, 64, 0.08);
+$shadow-primary: 0 14rpx 30rpx rgba(81, 71, 238, 0.24);
+
+@mixin card-surface {
+  background: $card;
+  border: 1rpx solid rgba(229, 232, 241, 0.9);
+  border-radius: $radius;
+  box-shadow: $shadow-sm;
+}
+
+@mixin primary-button {
+  height: 96rpx;
+  border-radius: 28rpx;
+  background: $primary;
+  color: #fff;
+  font-size: 31rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: $shadow-primary;
+}

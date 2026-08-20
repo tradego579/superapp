@@ -1,0 +1,217 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^su-(.*)": "@superapp/uniapp-core/ui/su-$1/su-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/zjz/splash",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "启动"
+      }
+    },
+    {
+      "path": "pages/zjz/home/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "首页"
+      }
+    },
+    {
+      "path": "pages/zjz/tools/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "工具"
+      }
+    },
+    {
+      "path": "pages/zjz/gallery/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "图库",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/user/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/zjz/spec/list",
+      "style": {
+        "navigationBarTitleText": "选择规格",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/spec/detail",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "规格详情"
+      }
+    },
+    {
+      "path": "pages/zjz/make/camera",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "拍照"
+      }
+    },
+    {
+      "path": "pages/zjz/make/edit",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "编辑"
+      }
+    },
+    {
+      "path": "pages/zjz/make/save",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "电子照保存"
+      }
+    },
+    {
+      "path": "pages/zjz/spec/custom",
+      "style": {
+        "navigationBarTitleText": "自定义尺寸",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/member/plans",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "开通会员"
+      }
+    },
+    {
+      "path": "pages/zjz/member/subscription",
+      "style": {
+        "navigationBarTitleText": "订阅管理",
+        "navigationBarBackgroundColor": "#F5F5F5"
+      }
+    },
+    {
+      "path": "pages/zjz/auth/login",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/confirm",
+      "style": {
+        "navigationBarTitleText": "确认支付",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/result",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "支付结果"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/banks",
+      "style": {
+        "navigationBarTitleText": "选择银行卡",
+        "navigationBarBackgroundColor": "#F5F5F5"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/realname",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "实名认证"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/bind",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "绑定银行卡"
+      }
+    },
+    {
+      "path": "pages/zjz/pay/phone",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "手机号确认"
+      }
+    },
+    {
+      "path": "pages/zjz/tools/recolor",
+      "style": {
+        "navigationBarTitleText": "证件照换底色",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/tools/compress",
+      "style": {
+        "navigationBarTitleText": "修改文件kb大小",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/tools/resize",
+      "style": {
+        "navigationBarTitleText": "修改文件px尺寸",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zjz/content/agreement",
+      "style": {
+        "navigationBarTitleText": "协议",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "智能证件照",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F5F7"
+  },
+  "tabBar": {
+    "color": "#9CA3AF",
+    "selectedColor": "#5147EE",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/zjz/home/index",
+        "text": "制作",
+        "iconPath": "static/zjz/tab/home.png",
+        "selectedIconPath": "static/zjz/tab/home_active.png"
+      },
+      {
+        "pagePath": "pages/zjz/tools/index",
+        "text": "工具",
+        "iconPath": "static/zjz/tab/tools.png",
+        "selectedIconPath": "static/zjz/tab/tools_active.png"
+      },
+      {
+        "pagePath": "pages/zjz/gallery/index",
+        "text": "图库",
+        "iconPath": "static/zjz/tab/gallery.png",
+        "selectedIconPath": "static/zjz/tab/gallery_active.png"
+      },
+      {
+        "pagePath": "pages/zjz/user/index",
+        "text": "我的",
+        "iconPath": "static/zjz/tab/user.png",
+        "selectedIconPath": "static/zjz/tab/user_active.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+Name: auth-center
+Host: 0.0.0.0
+Port: 9003
+
+# 独立的库，不是必须的——如果不想现在建新库，改成指向 admin-api 用的
+# jishijipu_admin 库也可以（跟 photo-api 一样共用），后面再拆
+DB:
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=auth_center sslmode=disable
+
+Auth:
+  AccessSecret: photo-api-jwt-secret-2026
+  AccessExpire: 604800
+  # 这一版只服务一个 App；对齐 apps/photo-idphoto/api/etc/photo-api.yaml 的
+  # AccessSecret，方便"以后 photo-idphoto/api 切过来调 auth-center"时，
+  # 新旧签发的 Token 用同一个密钥能互相校验（迁移期不用强制所有人重新登录）。
+  AppID: photo-idphoto
+
+# 开发态：任意手机号 + 验证码 123456 可登录，跟 photo-api 的 Dev.SmsCode 行为一致
+Dev:
+  SmsCode: "123456"

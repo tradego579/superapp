@@ -1,0 +1,45 @@
+<template>
+  <div class="admin-page">
+    <div class="admin-page-header">
+      <div>
+        <h2 class="admin-page-title">查询记录</h2>
+        <p class="admin-page-subtitle">C 端配对 / 测试 / 生肖血型结果（jishijipu_admin.zodiac_records）</p>
+      </div>
+    </div>
+    <el-card>
+      <app-search-form :model="query" @search="load" @reset="reset">
+        <el-form-item label="关键词">
+          <el-input v-model="query.keyword" placeholder="游客ID / 标题 / 正文" clearable />
+        </el-form-item>
+      </app-search-form>
+      <el-table :data="rows" border v-loading="loading">
+        <el-table-column prop="guestId" label="游客" width="150" />
+        <el-table-column prop="kind" label="类型" width="100" />
+        <el-table-column prop="title" label="标题" width="200" />
+        <el-table-column prop="result" label="结果" min-width="280" show-overflow-tooltip />
+        <el-table-column prop="createdAt" label="时间" width="180" />
+      </el-table>
+    </el-card>
+  </div>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { zodiacApi } from '@/api/apps'
+import { onAppChange } from '@/composables/onAppChange'
+const rows = ref([])
+const loading = ref(false)
+const query = reactive({ keyword: '' })
+async function load() {
+  loading.value = true
+  try { rows.value = (await zodiacApi.records({ keyword: query.keyword || undefined })) || [] }
+  finally { loading.value = false }
+}
+function reset() { query.keyword = ''; load() }
+onMounted(load)
+onAppChange(load)
+</script>
+<style scoped>
+.admin-page-header { margin-bottom: 16px; }
+.admin-page-title { font-size: 22px; margin: 0 0 6px; color: #1e293b; }
+.admin-page-subtitle { margin: 0; color: #64748b; font-size: 13px; }
+</style>

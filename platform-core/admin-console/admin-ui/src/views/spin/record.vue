@@ -1,0 +1,45 @@
+<template>
+  <div class="admin-page">
+    <div class="admin-page-header">
+      <div>
+        <h2 class="admin-page-title">决定记录</h2>
+        <p class="admin-page-subtitle">C 端转盘 / 骰子 / 硬币等结果（jishijipu_admin.spin_records）</p>
+      </div>
+    </div>
+    <el-card>
+      <app-search-form :model="query" @search="load" @reset="reset">
+        <el-form-item label="关键词">
+          <el-input v-model="query.keyword" placeholder="游客ID / 转盘 / 结果" clearable />
+        </el-form-item>
+      </app-search-form>
+      <el-table :data="rows" border v-loading="loading">
+        <el-table-column prop="guestId" label="游客" width="160" />
+        <el-table-column prop="tool" label="工具" width="90" />
+        <el-table-column prop="wheelName" label="名称" width="140" />
+        <el-table-column prop="result" label="结果" min-width="160" />
+        <el-table-column prop="createdAt" label="时间" width="180" />
+      </el-table>
+    </el-card>
+  </div>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { spinApi } from '@/api/apps'
+import { onAppChange } from '@/composables/onAppChange'
+const rows = ref([])
+const loading = ref(false)
+const query = reactive({ keyword: '' })
+async function load() {
+  loading.value = true
+  try { rows.value = (await spinApi.records({ keyword: query.keyword || undefined })) || [] }
+  finally { loading.value = false }
+}
+function reset() { query.keyword = ''; load() }
+onMounted(load)
+onAppChange(load)
+</script>
+<style scoped>
+.admin-page-header { margin-bottom: 16px; }
+.admin-page-title { font-size: 22px; margin: 0 0 6px; color: #1e293b; }
+.admin-page-subtitle { margin: 0; color: #64748b; font-size: 13px; }
+</style>
