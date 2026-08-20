@@ -33,3 +33,11 @@ infra/**/.infra.env
 .vscode/
 *.swp
 .DS_Store
+
+# AI 模型与 onnxruntime 动态库：服务器端由 infra/ci-cd/setup-ai-runtime.sh 自行下载
+#（模型 168MB 超过 GitHub 单文件 100MB 限制，且属于运行时产物而非源码）
+/apps/photo-idphoto/api/models/
+/apps/photo-idphoto/api/lib/
+
+# 本地编译出的服务二进制
+**/bin/
