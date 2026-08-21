@@ -32,7 +32,7 @@
         },
         "distribute" : {
             "android" : {
-                "packagename" : "cn.haomei.photo",
+                "packagename" : "cn.super.haomei",
                 "usesCleartextTraffic" : true,
                 "permissions" : [
                     "<uses-feature android:name=\"android.hardware.camera\"/>",
