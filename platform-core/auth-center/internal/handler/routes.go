@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"github.com/lumen/superapp-auth-center/internal/model"
 	"github.com/lumen/superapp-auth-center/internal/svc"
 	commontypes "github.com/lumen/superapp-shared-go/pkg-common"
+	notificationsdk "github.com/lumen/superapp-shared-go/pkg-notification-sdk"
 
 	"github.com/zeromicro/go-zero/rest"
 	"gorm.io/gorm"
@@ -69,9 +71,33 @@ func healthHandler() http.HandlerFunc {
 	}
 }
 
-func ensureUser(svcCtx *svc.ServiceContext, mobile string) (*model.User, error) {
+// requestAppID 解析请求体里的 app_id：调用方带了就按调用方的归属用户/签发 Token，
+// 没带则回落 Config.Auth.AppID（兼容还没传 app_id 的老调用方）。
+func requestAppID(svcCtx *svc.ServiceContext, reqAppID string) string {
+	if appID := strings.TrimSpace(reqAppID); appID != "" {
+		return appID
+	}
+	return strings.TrimSpace(svcCtx.Config.Auth.AppID)
+}
+
+// randomSmsCode 生成 6 位数字验证码（crypto/rand），仅在走真实短信通道
+// （Dev.SmsCode 为空且配了 Notify.BaseURL）时使用。实现复制自
+// apps/photo-idphoto/api/internal/handler/routes.go，有意不 import（跨服务拷贝，
+// 避免服务之间直接依赖对方 internal 包）。
+func randomSmsCode() (string, error) {
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	for i := range b {
+		b[i] = '0' + b[i]%10
+	}
+	return string(b), nil
+}
+
+func ensureUser(svcCtx *svc.ServiceContext, mobile, appID string) (*model.User, error) {
 	var u model.User
-	err := svcCtx.DB.Where("mobile = ?", mobile).First(&u).Error
+	err := svcCtx.DB.Where("mobile = ? AND app_id = ?", mobile, appID).First(&u).Error
 	if err == nil {
 		return &u, nil
 	}
@@ -80,6 +106,7 @@ func ensureUser(svcCtx *svc.ServiceContext, mobile string) (*model.User, error) 
 	}
 	u = model.User{
 		Mobile:   mobile,
+		AppID:    appID,
 		Nickname: "用户" + mobile[len(mobile)-4:],
 		Status:   1,
 	}
@@ -90,7 +117,9 @@ func ensureUser(svcCtx *svc.ServiceContext, mobile string) (*model.User, error) 
 }
 
 func issueToken(svcCtx *svc.ServiceContext, u *model.User) map[string]interface{} {
-	token, exp, _ := svcCtx.JWT.Generate(u.ID, u.Mobile)
+	// 按用户的 app_id 归属签发（GenerateForApp），Token 里带 app_id 便于下游服务
+	// 校验令牌归属；u.AppID 为空时回落 JWTConfig.AppID，行为与旧的 Generate 一致。
+	token, exp, _ := svcCtx.JWT.GenerateForApp(u.ID, u.Mobile, u.AppID)
 	return map[string]interface{}{
 		"token":    token,
 		"expireAt": exp.Format(time.RFC3339),
@@ -112,18 +141,49 @@ func smsSend(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Mobile string `json:"mobile"`
+			AppID  string `json:"app_id"`
 		}
 		if err := decode(r, &req); err != nil || req.Mobile == "" {
 			fail(w, 400, "请输入手机号")
 			return
 		}
+		mobile := strings.TrimSpace(req.Mobile)
+		appID := requestAppID(svcCtx, req.AppID)
+		// 三段行为完全照抄 apps/photo-idphoto/api 的 smsSend：
+		// 1) Dev.SmsCode 非空 → 本地联调，回显 devHint，不真实发短信；
+		// 2) 否则配了 Notify.BaseURL → 随机码 + 经 notification-center 送达，
+		//    发送成功才把码落进内存（失败不落码，避免用户永远收不到却占用一次性验证码）；
+		// 3) 两者都没有 → 503「短信通道未配置」。
 		code := strings.TrimSpace(svcCtx.Config.Dev.SmsCode)
-		if code == "" {
-			fail(w, 503, "短信通道未配置，请稍后再试")
-			return
+		out := map[string]interface{}{"sent": true}
+		if code != "" {
+			// 仅本地 Dev.SmsCode 非空时回显；生产必须留空且走真实短信通道
+			out["devHint"] = "开发环境验证码 " + code
+		} else {
+			// 真实通道：经 notification-center 送达（见 svc.ServiceContext.Notify）。
+			// 验证码的生成/校验仍留在本服务，notification-center 只负责送达。
+			if svcCtx.Notify == nil {
+				fail(w, 503, "短信通道未配置，请稍后再试")
+				return
+			}
+			var err error
+			code, err = randomSmsCode()
+			if err != nil {
+				fail(w, 500, "验证码生成失败，请稍后再试")
+				return
+			}
+			if _, err := svcCtx.Notify.SendSMS(r.Context(), &notificationsdk.SendSMSRequest{
+				AppID:  appID,
+				Mobile: mobile,
+				Scene:  "verify_code",
+				Params: map[string]string{"code": code},
+			}); err != nil {
+				fail(w, 502, "验证码发送失败，请稍后再试")
+				return
+			}
 		}
-		svcCtx.SaveSmsCode(req.Mobile, code)
-		ok(w, map[string]interface{}{"sent": true, "devHint": "开发环境验证码 " + code})
+		svcCtx.SaveSmsCode(mobile, code)
+		ok(w, out)
 	}
 }
 
@@ -132,6 +192,7 @@ func smsLogin(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		var req struct {
 			Mobile string `json:"mobile"`
 			Code   string `json:"code"`
+			AppID  string `json:"app_id"`
 		}
 		if err := decode(r, &req); err != nil || req.Mobile == "" || req.Code == "" {
 			fail(w, 400, "手机号或验证码不能为空")
@@ -141,7 +202,7 @@ func smsLogin(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			fail(w, 400, "验证码错误")
 			return
 		}
-		u, err := ensureUser(svcCtx, req.Mobile)
+		u, err := ensureUser(svcCtx, req.Mobile, requestAppID(svcCtx, req.AppID))
 		if err != nil {
 			fail(w, 500, err.Error())
 			return

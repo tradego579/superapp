@@ -76,9 +76,13 @@ start_one() {
   echo "[start] $name pid=$(cat run/${name}.pid)"
 }
 
-start_one admin-api        etc/admin-api.yaml
-# notification-center 要在 photo-api 之前起：生产短信验证码经它送达
+# payment-center 要在 admin-api 之前起（admin-api 配了 Payment.CenterURL 时会调它）；
+# auth-center 要在各 App api 之前起（health-recorder 登录经它签发）；
+# notification-center 要在 photo-api/auth-center 之前起（生产短信验证码经它送达）
+start_one payment-center   etc/payment-center.yaml
+start_one auth-center      etc/auth-center.yaml
 start_one notification-center etc/notification-center.yaml
+start_one admin-api        etc/admin-api.yaml
 start_one photo-api        etc/photo-api.yaml
 start_one incense-wish     etc/incense-wish.yaml
 start_one health-recorder  etc/health-recorder.yaml
@@ -107,6 +111,8 @@ echo "---- health ----"
 for u in \
   http://127.0.0.1:9001/health \
   http://127.0.0.1:9002/health \
+  http://127.0.0.1:9003/health \
+  http://127.0.0.1:9004/health \
   http://127.0.0.1:9006/health \
   http://127.0.0.1:9010/health \
   http://127.0.0.1:9011/health \

@@ -16,9 +16,12 @@ type MetricType struct {
 func (MetricType) TableName() string { return "health_metric_types" }
 
 type Scan struct {
-	ID          string    `gorm:"primaryKey;size:64" json:"id"`
-	AppID       string    `gorm:"size:64;index;default:health-recorder" json:"appId"`
-	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	ID      string `gorm:"primaryKey;size:64" json:"id"`
+	AppID   string `gorm:"size:64;index;default:health-recorder" json:"appId"`
+	GuestID string `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据。登录时会把同 guest_id 的
+	// 存量游客记录绑定过来（见 store.BindGuest），游客行为完全不受影响。
+	UserID      int64     `gorm:"index" json:"userId,omitempty"`
 	DurationSec int       `json:"durationSec"`
 	Status      string    `gorm:"size:16" json:"status"` // scanning | done
 	HeartRate   int       `json:"heartRate"`

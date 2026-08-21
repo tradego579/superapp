@@ -10,11 +10,21 @@ DB:
 Auth:
   AccessSecret: photo-api-jwt-secret-2026
   AccessExpire: 604800
-  # 这一版只服务一个 App；对齐 apps/photo-idphoto/api/etc/photo-api.yaml 的
-  # AccessSecret，方便"以后 photo-idphoto/api 切过来调 auth-center"时，
-  # 新旧签发的 Token 用同一个密钥能互相校验（迁移期不用强制所有人重新登录）。
+  # 请求体没带 app_id 时的缺省归属（向后兼容）。调用方在 sms/send、sms/login
+  # 的请求体里带 app_id（如 health-recorder），同一个实例即可服务多个 App。
+  # 对齐 apps/photo-idphoto/api/etc/photo-api.yaml 的 AccessSecret，方便
+  # "以后 photo-idphoto/api 切过来调 auth-center"时，新旧签发的 Token 用同一个
+  # 密钥能互相校验（迁移期不用强制所有人重新登录）。
   AppID: photo-idphoto
 
 # 开发态：任意手机号 + 验证码 123456 可登录，跟 photo-api 的 Dev.SmsCode 行为一致
 Dev:
   SmsCode: "123456"
+
+# 短信发送通道（notification-center 内网地址），行为与 photo-api 一致分三段：
+# 1) Dev.SmsCode 非空（上面）→ 不真实发短信，devHint 回显固定码，不会用到本配置；
+# 2) Dev.SmsCode 为空且这里配了 → 生成 6 位随机码，经 notification-center 送达，
+#    发送成功才落码（想本地实测真实链路：清空 Dev.SmsCode 并起 9006 的 notification-center）；
+# 3) 两者都没有 → 发短信接口返回 503「短信通道未配置」。
+Notify:
+  BaseURL: http://127.0.0.1:9006

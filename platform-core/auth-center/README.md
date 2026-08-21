@@ -29,16 +29,26 @@ go-zero 服务都是这个写法。
    现在两个都是占位实现（一键登录固定返回测试手机号 `17600007062`，微信登录用
    时间戳伪造一个手机号），没有接真正的三方 SDK，没有"通用逻辑"可抽。等它们接了
    真实的三方登录（个推一键登录 SDK / 微信开放平台 OAuth）之后再考虑收进来。
-4. 只支持单个 App（`etc/auth-center.yaml` 里 `Auth.AppID` 是写死的一个值）。
-   ROADMAP 里"新 App 注册 app_id 接入"那种动态多租户能力没做——`pkg-auth` 现在
-   的 `Generate(userID, mobile)` 只会用 `JWTConfig.AppID`（配置时定死的），
-   不支持按请求传 `app_id`。真要支持一个 auth-center 实例服务多个 App，
-   需要扩展 `pkg-auth` 的签名（比如加一个 `GenerateForApp(userID, mobile, appID)`），
-   这会影响 `photo-idphoto/api`/`admin-api` 两边已经在用的签名，必须在有 Go 工具链的
-   环境里把三个模块都 `go build` 一遍才能改，这次没做。v1 的权宜之计：真要服务
-   第二个 App，先跑第二个 auth-center 实例（换端口、换配置文件、`Auth.AppID` 填别的值）。
+4. ~~只支持单个 App~~ **已解决（2026-08-20，v2）**：`pkg-auth` 新增
+   `GenerateForApp(userID, mobile, appID)`（`Generate` 签名不变，老调用方不受影响）；
+   `sms/send`、`sms/login` 请求体接受可选 `app_id`（缺省回落 `Config.Auth.AppID`），
+   `users` 表加了 `app_id` 列、按 (mobile, app_id) 查/建用户。同一个实例即可服务
+   多个 App，**第一个真实调用方是 `health-recorder`**（见下节）。
 5. 没有做「Token 吊销」「Redis 黑名单」这些，`Logout` 概念都还没有——这版只有
    「发验证码」「验证码登录换 Token」两个接口。
+
+## 2026-08-20 v2：接入 notification-center + 第一个 App（health-recorder）
+
+- **短信发送**：三段行为与 `photo-idphoto/api` 完全一致——`Dev.SmsCode` 非空走
+  devHint 本地联调；否则配了 `Notify.BaseURL` 就生成 6 位随机码（crypto/rand）
+  经 notification-center 送达、发送成功才落码；否则 503「短信通道未配置」。
+- **health-recorder 接入方式**（后续 App 照此办理）：App 的 api 提供
+  `/api/v1/auth/sms/{send,login}` 转发到本服务（body 带自己的 `app_id`），
+  拿到 Token 后用 `pkg-auth` 本地验签（`Auth.AccessSecret` 与本服务一致）；
+  登录接口带 `X-Guest-Id` 时把游客数据绑定到 `user_id`。生产部署：
+  `infra/deploy.env` 的 `AUTH_JWT_SECRET` 同时渲染进 auth-center 和 App 的 yaml。
+- 冒烟已实测：发码/登录/token 含 app_id、游客数据登录后自动绑定、无效 token
+  回落游客不拒绝。
 
 ## 跑起来
 
@@ -49,7 +59,7 @@ go-zero 服务都是这个写法。
 createdb auth_center
 
 cd platform-core/auth-center
-go build ./...   # 这份代码没有在有 Go 工具链的环境里编译过，先跑这个确认没问题
+go build ./...   # 2026-08-20 起已在本地编译/冒烟验证通过
 go run . -f etc/auth-center.yaml
 ```
 

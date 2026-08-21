@@ -10,17 +10,22 @@ type Config struct {
 	Auth struct {
 		AccessSecret string
 		AccessExpire int64
-		// AppID 这一版 auth-center 只服务单个 App（见 README「现状与范围」），
-		// 签发的 Token 会带上这个 app_id。想服务多个 App 的话，v1 的做法是
-		// 分别起多个 auth-center 实例（不同端口/不同配置文件），每个绑定一个 AppID；
-		// 真正的"一个服务多租户"需要扩展 pkg-auth 支持按请求传 app_id，这个 v1 没做
-		// （改 pkg-auth 会影响 photo-api / admin-api 两个现有服务的签名，
-		// 需要在有 Go 工具链的环境里跑一遍两边的 go build 才能改，这次没做）。
+		// AppID 是"请求没带 app_id 时"的缺省归属（向后兼容老的单 App 调用方）。
+		// pkg-auth 已支持按请求传 app_id（GenerateForApp），调用方在 sms/send、
+		// sms/login 的请求体里带 app_id 即可让同一个 auth-center 服务多个 App。
 		AppID string `json:",optional"`
 	}
 	Dev struct {
 		// 开发态固定验证码，不真实发短信，行为对齐
 		// apps/photo-idphoto/api 的 Dev.SmsCode
 		SmsCode string `json:",optional"`
+	}
+	// Notify 短信发送通道（platform-core/notification-center 的内网地址），
+	// 行为完全照抄 apps/photo-idphoto/api 的 Notify 配置：验证码的生成/校验仍留在
+	// 本服务进程内（见 svc 的 SaveSmsCode/VerifySmsCode），这里只负责把码送达手机。
+	// Dev.SmsCode 非空时不会用到本配置（本地联调）；Dev.SmsCode 为空且本配置为空时，
+	// 发短信接口返回 503「短信通道未配置」。
+	Notify struct {
+		BaseURL string `json:",optional"` // 例如 http://127.0.0.1:9006
 	}
 }

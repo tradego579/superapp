@@ -115,6 +115,10 @@ Storage:
 Payment:
   DefaultChannel: baofu
   TaxRate: 0.06
+  # 支付边界开关：非空时 admin-api 的创建支付/查询/回调验签经 HTTP 走
+  # payment-center（9004），空 = 进程内 local 模式（回滚路径）。
+  # 生产切换前务必先用沙箱凭证实测，见 infra/deploy.env.example 的 PAYMENT_CENTER_URL
+  CenterURL: "${PAYMENT_CENTER_URL:-}"
   Baofu:
     Enabled: true
     Sandbox: true
@@ -133,6 +137,66 @@ Payment:
     ReturnURL: "${PUBLIC}/a/photo/pay/return"
     QuitURL: "${PUBLIC}/a/photo/"
     ProductCode: QUICK_WAP_WAY
+Log:
+  Level: info
+  Mode: file
+  Path: logs
+EOF
+
+  # payment-center：支付能力单源（shared-libs/go/pkg-payment），DB 指向 admin 库
+  # 从 pay_channels 表动态加载渠道配置（与 admin-api 读同一张表）。
+  # 注意：静态 Payment 段的密钥字段保持空，真实密钥全部来自 pay_channels 表。
+  cat > "$etc/payment-center.yaml" <<EOF
+Name: payment-center
+Host: 127.0.0.1
+Port: 9004
+Timeout: 30000
+DB:
+  DataSource: "$(ds "${PG_DB_ADMIN:-jishijipu_admin}")"
+Payment:
+  DefaultChannel: baofu
+  TaxRate: 0.06
+  Baofu:
+    Enabled: true
+    Sandbox: true
+    MemberId: ""
+    TerminalId: ""
+    Version: "4.0.0.0"
+    GatewayURL: "https://vgw.baofoo.com/cutpayment/protocol/backTransRequest"
+    NotifyURL: "${PUBLIC}/admin-api/v1/pay/baofu/notify"
+    MerchantPrivateKeyPath: ""
+    BaofuPublicKeyPath: ""
+  Alipay:
+    Enabled: true
+    Sandbox: true
+    AppId: ""
+    NotifyURL: "${PUBLIC}/api/v1/pay/notify/alipay"
+    ReturnURL: "${PUBLIC}/a/photo/pay/return"
+    QuitURL: "${PUBLIC}/a/photo/"
+    ProductCode: QUICK_WAP_WAY
+Log:
+  Level: info
+  Mode: file
+  Path: logs
+EOF
+
+  # auth-center：统一登录签发中心（health-recorder 已接入）。AccessSecret 与
+  # 各 App api 的 Auth.AccessSecret 必须是同一个值（App 本地验签）。
+  # Dev.SmsCode 生产必须为空：发码经 notification-center 送达。
+  cat > "$etc/auth-center.yaml" <<EOF
+Name: auth-center
+Host: 127.0.0.1
+Port: 9003
+Timeout: 30000
+DB:
+  DataSource: "$(ds "${PG_DB_ADMIN:-jishijipu_admin}")"
+Auth:
+  AccessSecret: ${AUTH_JWT_SECRET}
+  AccessExpire: 604800
+  AppID: photo-idphoto
+Dev:
+  SmsCode: ""
+$(printf '%b' "$notify_block")
 Log:
   Level: info
   Mode: file
@@ -222,6 +286,16 @@ Log:
   Mode: file
   Path: logs
 EOF
+    # health-recorder 已接 auth-center 正式登录：AccessSecret 必须与 auth-center
+    # 一致（本地验签 JWT），AuthCenter 指向 loopback 9003。游客模式不受影响。
+    if [ "$name" = "health-recorder" ]; then
+      cat >> "$etc/${name}.yaml" <<EOF
+Auth:
+  AccessSecret: ${AUTH_JWT_SECRET}
+AuthCenter:
+  BaseURL: http://127.0.0.1:9003
+EOF
+    fi
   done
 }
 
@@ -319,6 +393,8 @@ cmd_build() {
 
   build_go admin-api       "$ROOT/platform-core/admin-console/admin-api"
   build_go notification-center "$ROOT/platform-core/notification-center"
+  build_go payment-center  "$ROOT/platform-core/payment-center"
+  build_go auth-center     "$ROOT/platform-core/auth-center"
   build_go incense-wish    "$ROOT/apps/incense-wish/api"
   build_go health-recorder "$ROOT/apps/health-recorder/api"
   build_go spin-decide     "$ROOT/apps/spin-decide/api"
@@ -432,7 +508,7 @@ cmd_start() {
 cmd_status() {
   ssh_cmd "bash -s" <<EOF
 echo "== host =="; hostname; uptime
-echo "== listen =="; ss -lntp | grep -E ':(80|3001|3010|3020|3030|3040|3050|9001|9002|9006|9010|9011|9012|9013|9014)\\s' || true
+echo "== listen =="; ss -lntp | grep -E ':(80|3001|3010|3020|3030|3040|3050|9001|9002|9003|9004|9006|9010|9011|9012|9013|9014)\\s' || true
 echo "== health ==";
 for u in http://127.0.0.1:80/health http://127.0.0.1:9001/health http://127.0.0.1:9010/health http://127.0.0.1:9014/health; do
   curl -sS -m 3 -o /dev/null -w "\$u %{http_code}\\n" "\$u" || echo "\$u fail"

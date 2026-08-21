@@ -35,8 +35,8 @@ superApp/
 │       └── app.yaml
 │
 ├── platform-core/             # 平台层：所有 App 共用的中台服务
-│   ├── auth-center/           # v1 已写出来（手机号+验证码登录），还没接进现有服务，见目录内 README
-│   ├── payment-center/        # v1 已写出来（宝付协议支付原样复制），admin-api 还没切过来，见目录内 README
+│   ├── auth-center/           # v2：多 app_id 签发 + 经 notification-center 发短信，health-recorder 已接入，见目录内 README
+│   ├── payment-center/        # v2：支付库单源化（shared-libs/go/pkg-payment）+ DB 渠道配置；admin-api 可用 CenterURL 一键切换/回滚，见目录内 README
 │   ├── ai-engine/             # 已可用：Python AI 推理服务（抠图/证件照/人脸检测），契约见 shared-libs/contracts
 │   ├── storage-center/        # v1 已写出来（MinIO/S3 兼容），没有服务在用，见目录内 README
 │   ├── notification-center/   # v2 已接阿里云短信（mock + aliyun 双 Provider），photo-api 验证码登录已接入，见目录内 README
@@ -47,9 +47,10 @@ superApp/
 │   │   ├── go.mod              # shared-go-libs 模块（github.com/lumen/superapp-shared-go）
 │   │   ├── pkg-auth/            # 已落地：合并自两份重复的 jwt.go
 │   │   ├── pkg-common/          # 已落地：合并自两份重复的响应结构
-│   │   ├── pkg-payment-sdk/     # 已写出来，调 payment-center 的客户端；目前没有服务在用（见目录内 README）
+│   │   ├── pkg-payment/         # 支付库单源（宝付/支付宝签名验签），admin-api 与 payment-center 共用
+│   │   ├── pkg-payment-sdk/     # 调 payment-center 的客户端；admin-api remote 模式在用
 │   │   ├── pkg-storage-sdk/     # 已写出来，调 storage-center 的客户端；目前没有服务在用（见目录内 README）
-│   │   ├── pkg-notification-sdk/# 已写出来，调 notification-center 的客户端；目前没有服务在用（见目录内 README）
+│   │   ├── pkg-notification-sdk/# 调 notification-center 的客户端；photo-api/auth-center 在用
 │   │   └── pkg-ai-sdk/          # 已写出来，调 ai-engine 的客户端；目前没有服务在用（见目录内 README）
 │   ├── frontend/
 │   │   ├── uniapp-core/         # 已按方案 B 落地，待本地跑 npm run dev:h5 验证，见目录内 README
