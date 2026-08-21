@@ -21,8 +21,14 @@ type Store interface {
 	ListCategories(kind string) []model.Category
 	GetCategory(id string) (model.Category, bool)
 	ListTemplates(categoryID string) []model.Template
-	Generate(guestID, categoryID, topic string) (model.Record, error)
-	ListRecords(guestID string, limit int) []model.Record
+	// Generate 创建生成记录；userID > 0 表示登录用户（同时写 user_id），
+	// 0 表示游客（行为与之前完全一致，只按 guest_id 归属）。
+	Generate(guestID string, userID int64, categoryID, topic string) (model.Record, error)
+	// ListRecords 历史列表；userID > 0 时按 user_id 过滤，否则按 guest_id 过滤。
+	ListRecords(guestID string, userID int64, limit int) []model.Record
+	// BindGuest 登录成功后把该游客的存量记录绑定到账号（只绑还没归属的数据，
+	// 不抢别的账号已绑定的记录）。
+	BindGuest(guestID string, userID int64) error
 }
 
 func fill(body, topic string) string {

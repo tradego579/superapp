@@ -59,7 +59,7 @@ func (m *Memory) ListTemplates(categoryID string) []model.Template {
 	return out
 }
 
-func (m *Memory) Generate(guestID, categoryID, topic string) (model.Record, error) {
+func (m *Memory) Generate(guestID string, userID int64, categoryID, topic string) (model.Record, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cat, ok := m.categories[categoryID]
@@ -76,7 +76,7 @@ func (m *Memory) Generate(guestID, categoryID, topic string) (model.Record, erro
 		return model.Record{}, errString("暂无模板")
 	}
 	rec := model.Record{
-		ID: newID("rec"), AppID: m.appID, GuestID: guestID,
+		ID: newID("rec"), AppID: m.appID, GuestID: guestID, UserID: userID,
 		CategoryID: cat.ID, CategoryName: cat.Name, Topic: strings.TrimSpace(topic),
 		Result: generateText(cat, tpls, topic), CreatedAt: time.Now(),
 	}
@@ -84,17 +84,38 @@ func (m *Memory) Generate(guestID, categoryID, topic string) (model.Record, erro
 	return rec, nil
 }
 
-func (m *Memory) ListRecords(guestID string, limit int) []model.Record {
+func (m *Memory) ListRecords(guestID string, userID int64, limit int) []model.Record {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]model.Record, 0)
 	for _, r := range m.records {
-		if r.GuestID == guestID {
-			out = append(out, r)
-			if len(out) >= limit {
-				break
+		// 已登录按 user_id 过滤；游客维持按 guest_id 过滤
+		if userID > 0 {
+			if r.UserID != userID {
+				continue
 			}
+		} else if r.GuestID != guestID {
+			continue
+		}
+		out = append(out, r)
+		if len(out) >= limit {
+			break
 		}
 	}
 	return out
+}
+
+func (m *Memory) BindGuest(guestID string, userID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if guestID == "" || userID <= 0 {
+		return nil
+	}
+	for i := range m.records {
+		// 只绑还没归属的游客数据，不抢别的账号已绑定的记录
+		if m.records[i].GuestID == guestID && m.records[i].UserID == 0 {
+			m.records[i].UserID = userID
+		}
+	}
+	return nil
 }

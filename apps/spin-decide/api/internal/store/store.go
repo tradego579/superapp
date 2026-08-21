@@ -18,11 +18,19 @@ func newID(prefix string) string {
 }
 
 type Store interface {
-	ListWheels(guestID string) []model.Wheel
+	// ListWheels 转盘列表；userID > 0 时自建盘按 user_id 过滤，否则按 guest_id 过滤
+	// （内置盘两种身份都可见）。
+	ListWheels(guestID string, userID int64) []model.Wheel
 	GetWheel(id string) (model.Wheel, bool)
 	SaveWheel(w model.Wheel) (model.Wheel, error)
-	Play(guestID, wheelID, tool string, extra map[string]interface{}) (model.Record, error)
-	ListRecords(guestID string, limit int) []model.Record
+	// Play 玩一次并落一条记录；userID > 0 表示登录用户（同时写 user_id），
+	// 0 表示游客（行为与之前完全一致，只按 guest_id 归属）。
+	Play(guestID string, userID int64, wheelID, tool string, extra map[string]interface{}) (model.Record, error)
+	// ListRecords 历史列表；userID > 0 时按 user_id 过滤，否则按 guest_id 过滤。
+	ListRecords(guestID string, userID int64, limit int) []model.Record
+	// BindGuest 登录成功后把该游客的存量数据绑定到账号（只绑还没归属的数据，
+	// 不抢别的账号已绑定的记录）。
+	BindGuest(guestID string, userID int64) error
 }
 
 func parseItems(raw string) []string {

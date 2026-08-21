@@ -48,7 +48,7 @@ func (m *Memory) FindType(id string) (model.IncenseType, bool) {
 	return model.IncenseType{}, false
 }
 
-func (m *Memory) CreateWish(guestID, incenseID, content, scene string) (model.Wish, error) {
+func (m *Memory) CreateWish(guestID string, userID int64, incenseID, content, scene string) (model.Wish, error) {
 	t, ok := m.FindType(incenseID)
 	if !ok {
 		return model.Wish{}, ErrNotFound
@@ -60,6 +60,7 @@ func (m *Memory) CreateWish(guestID, incenseID, content, scene string) (model.Wi
 		ID:          newID("wish"),
 		AppID:       "incense-wish",
 		GuestID:     guestID,
+		UserID:      userID,
 		IncenseID:   t.ID,
 		IncenseName: t.Name,
 		Content:     content,
@@ -75,7 +76,7 @@ func (m *Memory) CreateWish(guestID, incenseID, content, scene string) (model.Wi
 	return w, nil
 }
 
-func (m *Memory) ListWishes(guestID string, limit int) []model.Wish {
+func (m *Memory) ListWishes(guestID string, userID int64, limit int) []model.Wish {
 	if limit <= 0 || limit > 100 {
 		limit = 50
 	}
@@ -83,7 +84,12 @@ func (m *Memory) ListWishes(guestID string, limit int) []model.Wish {
 	defer m.mu.RUnlock()
 	out := make([]model.Wish, 0, limit)
 	for _, w := range m.wishes {
-		if guestID != "" && w.GuestID != guestID {
+		// 已登录按 user_id 过滤；游客维持按 guest_id 过滤
+		if userID > 0 {
+			if w.UserID != userID {
+				continue
+			}
+		} else if guestID != "" && w.GuestID != guestID {
 			continue
 		}
 		out = append(out, w)
@@ -94,7 +100,7 @@ func (m *Memory) ListWishes(guestID string, limit int) []model.Wish {
 	return out
 }
 
-func (m *Memory) StartBurn(guestID, incenseID, wishID string) (model.BurnSession, error) {
+func (m *Memory) StartBurn(guestID string, userID int64, incenseID, wishID string) (model.BurnSession, error) {
 	t, ok := m.FindType(incenseID)
 	if !ok {
 		return model.BurnSession{}, ErrNotFound
@@ -104,6 +110,7 @@ func (m *Memory) StartBurn(guestID, incenseID, wishID string) (model.BurnSession
 		ID:          newID("burn"),
 		AppID:       "incense-wish",
 		GuestID:     guestID,
+		UserID:      userID,
 		WishID:      wishID,
 		IncenseID:   t.ID,
 		IncenseName: t.Name,
@@ -143,4 +150,24 @@ func (m *Memory) GetSession(id string) (model.BurnSession, bool) {
 	}
 	cp := *s
 	return cp, true
+}
+
+func (m *Memory) BindGuest(guestID string, userID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if guestID == "" || userID <= 0 {
+		return nil
+	}
+	// 只绑还没归属的游客数据，不抢别的账号已绑定的记录
+	for i := range m.wishes {
+		if m.wishes[i].GuestID == guestID && m.wishes[i].UserID == 0 {
+			m.wishes[i].UserID = userID
+		}
+	}
+	for _, s := range m.sessions {
+		if s.GuestID == guestID && s.UserID == 0 {
+			s.UserID = userID
+		}
+	}
+	return nil
 }

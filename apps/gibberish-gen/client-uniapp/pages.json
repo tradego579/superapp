@@ -17,6 +17,10 @@
       "style": { "navigationStyle": "custom", "navigationBarTitleText": "表情", "backgroundColor": "#ffffff" }
     },
     {
+      "path": "pages/login/login",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "手机号登录", "backgroundColor": "#f8f8f8" }
+    },
+    {
       "path": "pages/mine/index",
       "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的", "backgroundColor": "#fff4f7" }
     }

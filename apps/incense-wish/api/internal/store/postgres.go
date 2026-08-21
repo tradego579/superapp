@@ -64,7 +64,7 @@ func (p *Postgres) FindType(id string) (model.IncenseType, bool) {
 	return t, true
 }
 
-func (p *Postgres) CreateWish(guestID, incenseID, content, scene string) (model.Wish, error) {
+func (p *Postgres) CreateWish(guestID string, userID int64, incenseID, content, scene string) (model.Wish, error) {
 	t, ok := p.FindType(incenseID)
 	if !ok {
 		return model.Wish{}, ErrNotFound
@@ -76,6 +76,7 @@ func (p *Postgres) CreateWish(guestID, incenseID, content, scene string) (model.
 		ID:          newID("wish"),
 		AppID:       p.appID,
 		GuestID:     guestID,
+		UserID:      userID,
 		IncenseID:   t.ID,
 		IncenseName: t.Name,
 		Content:     content,
@@ -88,12 +89,15 @@ func (p *Postgres) CreateWish(guestID, incenseID, content, scene string) (model.
 	return w, nil
 }
 
-func (p *Postgres) ListWishes(guestID string, limit int) []model.Wish {
+func (p *Postgres) ListWishes(guestID string, userID int64, limit int) []model.Wish {
 	if limit <= 0 || limit > 100 {
 		limit = 50
 	}
 	q := p.db.Where("app_id = ?", p.appID)
-	if guestID != "" {
+	// 已登录按 user_id 过滤；游客维持按 guest_id 过滤
+	if userID > 0 {
+		q = q.Where("user_id = ?", userID)
+	} else if guestID != "" {
 		q = q.Where("guest_id = ?", guestID)
 	}
 	var list []model.Wish
@@ -101,7 +105,7 @@ func (p *Postgres) ListWishes(guestID string, limit int) []model.Wish {
 	return list
 }
 
-func (p *Postgres) StartBurn(guestID, incenseID, wishID string) (model.BurnSession, error) {
+func (p *Postgres) StartBurn(guestID string, userID int64, incenseID, wishID string) (model.BurnSession, error) {
 	t, ok := p.FindType(incenseID)
 	if !ok {
 		return model.BurnSession{}, ErrNotFound
@@ -111,6 +115,7 @@ func (p *Postgres) StartBurn(guestID, incenseID, wishID string) (model.BurnSessi
 		ID:          newID("burn"),
 		AppID:       p.appID,
 		GuestID:     guestID,
+		UserID:      userID,
 		WishID:      wishID,
 		IncenseID:   t.ID,
 		IncenseName: t.Name,
@@ -136,6 +141,20 @@ func (p *Postgres) GetSession(id string) (model.BurnSession, bool) {
 		_ = p.db.Model(&model.BurnSession{}).Where("id = ?", s.ID).Update("status", "done")
 	}
 	return s, true
+}
+
+// BindGuest 登录成功后把该游客的存量记录绑定到账号：
+// UPDATE ... SET user_id=? WHERE app_id=? AND guest_id=? AND (user_id IS NULL OR user_id=0)
+// 末尾的条件保证只绑还没归属的游客数据，不抢别的账号已绑定的记录。
+func (p *Postgres) BindGuest(guestID string, userID int64) error {
+	if guestID == "" || userID <= 0 {
+		return nil
+	}
+	where := "app_id = ? AND guest_id = ? AND (user_id IS NULL OR user_id = 0)"
+	if err := p.db.Model(&model.Wish{}).Where(where, p.appID, guestID).Update("user_id", userID).Error; err != nil {
+		return err
+	}
+	return p.db.Model(&model.BurnSession{}).Where(where, p.appID, guestID).Update("user_id", userID).Error
 }
 
 func fillProgress(s *model.BurnSession) {

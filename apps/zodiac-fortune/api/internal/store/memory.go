@@ -100,7 +100,7 @@ func (m *Memory) GetQuiz(id string) (model.Quiz, bool) {
 	return q, ok
 }
 
-func (m *Memory) SubmitQuiz(guestID, quizID string, answers []int) (model.Record, map[string]interface{}, error) {
+func (m *Memory) SubmitQuiz(guestID string, userID int64, quizID string, answers []int) (model.Record, map[string]interface{}, error) {
 	q, ok := m.GetQuiz(quizID)
 	if !ok || q.Status != 1 {
 		return model.Record{}, nil, errString("测试不存在")
@@ -111,7 +111,7 @@ func (m *Memory) SubmitQuiz(guestID, quizID string, answers []int) (model.Record
 	}
 	payload, _ := json.Marshal(map[string]interface{}{"answers": answers, "score": total})
 	rec := model.Record{
-		ID: newID("rec"), AppID: m.appID, GuestID: guestID, Kind: "quiz",
+		ID: newID("rec"), AppID: m.appID, GuestID: guestID, UserID: userID, Kind: "quiz",
 		Title: q.Name + " · " + picked.Title, Result: picked.Body, Payload: string(payload),
 		CreatedAt: time.Now(),
 	}
@@ -160,17 +160,38 @@ func (m *Memory) SaveRecord(rec model.Record) error {
 	return nil
 }
 
-func (m *Memory) ListRecords(guestID string, limit int) []model.Record {
+func (m *Memory) ListRecords(guestID string, userID int64, limit int) []model.Record {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]model.Record, 0)
 	for _, r := range m.records {
-		if r.GuestID == guestID {
-			out = append(out, r)
-			if len(out) >= limit {
-				break
+		// 已登录按 user_id 过滤；游客维持按 guest_id 过滤
+		if userID > 0 {
+			if r.UserID != userID {
+				continue
 			}
+		} else if r.GuestID != guestID {
+			continue
+		}
+		out = append(out, r)
+		if len(out) >= limit {
+			break
 		}
 	}
 	return out
+}
+
+func (m *Memory) BindGuest(guestID string, userID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if guestID == "" || userID <= 0 {
+		return nil
+	}
+	for i := range m.records {
+		// 只绑还没归属的游客数据，不抢别的账号已绑定的记录
+		if m.records[i].GuestID == guestID && m.records[i].UserID == 0 {
+			m.records[i].UserID = userID
+		}
+	}
+	return nil
 }

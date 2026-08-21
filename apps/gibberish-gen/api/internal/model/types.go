@@ -28,9 +28,12 @@ type Template struct {
 func (Template) TableName() string { return "gibberish_templates" }
 
 type Record struct {
-	ID           string    `gorm:"primaryKey;size:64" json:"id"`
-	AppID        string    `gorm:"size:64;index;default:gibberish-gen" json:"appId"`
-	GuestID      string    `gorm:"size:64;index" json:"guestId"`
+	ID      string `gorm:"primaryKey;size:64" json:"id"`
+	AppID   string `gorm:"size:64;index;default:gibberish-gen" json:"appId"`
+	GuestID string `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据。登录时会把同 guest_id 的
+	// 存量游客记录绑定过来（见 store.BindGuest），游客行为完全不受影响。
+	UserID       int64     `gorm:"index" json:"userId,omitempty"`
 	CategoryID   string    `gorm:"size:64;index" json:"categoryId"`
 	CategoryName string    `gorm:"size:64" json:"categoryName"`
 	Topic        string    `gorm:"size:64" json:"topic"`

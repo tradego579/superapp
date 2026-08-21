@@ -27,12 +27,19 @@ type Store interface {
 	ListRankings() []map[string]interface{}
 	ListQuizzes() []model.Quiz
 	GetQuiz(id string) (model.Quiz, bool)
-	SubmitQuiz(guestID, quizID string, answers []int) (model.Record, map[string]interface{}, error)
+	// SubmitQuiz 提交测试并落一条记录；userID > 0 表示登录用户（同时写 user_id），
+	// 0 表示游客（行为与之前完全一致，只按 guest_id 归属）。
+	SubmitQuiz(guestID string, userID int64, quizID string, answers []int) (model.Record, map[string]interface{}, error)
 	Combo(signID, animalID, blood string) (map[string]interface{}, error)
 	ListAnimals() []Animal
 	ListBloods() []BloodType
+	// SaveRecord 落一条业务记录（match/combo 等）；登录用户在 rec.UserID 里带归属。
 	SaveRecord(rec model.Record) error
-	ListRecords(guestID string, limit int) []model.Record
+	// ListRecords 历史列表；userID > 0 时按 user_id 过滤，否则按 guest_id 过滤。
+	ListRecords(guestID string, userID int64, limit int) []model.Record
+	// BindGuest 登录成功后把该游客的存量记录绑定到账号（只绑还没归属的数据，
+	// 不抢别的账号已绑定的记录）。
+	BindGuest(guestID string, userID int64) error
 }
 
 type errString string

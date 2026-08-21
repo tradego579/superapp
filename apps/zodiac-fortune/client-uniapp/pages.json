@@ -17,6 +17,10 @@
       "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的", "backgroundColor": "#f6f7f8" }
     },
     {
+      "path": "pages/login/login",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "手机号登录", "backgroundColor": "#f6f7f8" }
+    },
+    {
       "path": "pages/sign/index",
       "style": { "navigationStyle": "custom", "navigationBarTitleText": "星座详情", "backgroundColor": "#1a1033" }
     },

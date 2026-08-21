@@ -286,16 +286,15 @@ Log:
   Mode: file
   Path: logs
 EOF
-    # health-recorder 已接 auth-center 正式登录：AccessSecret 必须与 auth-center
-    # 一致（本地验签 JWT），AuthCenter 指向 loopback 9003。游客模式不受影响。
-    if [ "$name" = "health-recorder" ]; then
-      cat >> "$etc/${name}.yaml" <<EOF
+    # 5 个新 App 已全部接入 auth-center 正式登录（可选鉴权，游客模式不受影响）：
+    # AccessSecret 必须与 auth-center 一致（App 本地验签 JWT），AuthCenter 指向
+    # loopback 9003。
+    cat >> "$etc/${name}.yaml" <<EOF
 Auth:
   AccessSecret: ${AUTH_JWT_SECRET}
 AuthCenter:
   BaseURL: http://127.0.0.1:9003
 EOF
-    fi
   done
 }
 

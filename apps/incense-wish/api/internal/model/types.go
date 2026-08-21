@@ -16,9 +16,12 @@ type IncenseType struct {
 func (IncenseType) TableName() string { return "incense_types" }
 
 type Wish struct {
-	ID          string    `gorm:"primaryKey;size:64" json:"id"`
-	AppID       string    `gorm:"size:64;index;default:incense-wish" json:"appId"`
-	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	ID      string `gorm:"primaryKey;size:64" json:"id"`
+	AppID   string `gorm:"size:64;index;default:incense-wish" json:"appId"`
+	GuestID string `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据。登录时会把同 guest_id 的
+	// 存量游客记录绑定过来（见 store.BindGuest），游客行为完全不受影响。
+	UserID      int64     `gorm:"index" json:"userId,omitempty"`
 	IncenseID   string    `gorm:"size:64;index" json:"incenseId"`
 	IncenseName string    `gorm:"size:64" json:"incenseName"`
 	Content     string    `gorm:"size:512" json:"content"`
@@ -29,9 +32,11 @@ type Wish struct {
 func (Wish) TableName() string { return "incense_wishes" }
 
 type BurnSession struct {
-	ID          string    `gorm:"primaryKey;size:64" json:"id"`
-	AppID       string    `gorm:"size:64;index;default:incense-wish" json:"appId"`
-	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	ID      string `gorm:"primaryKey;size:64" json:"id"`
+	AppID   string `gorm:"size:64;index;default:incense-wish" json:"appId"`
+	GuestID string `gorm:"size:64;index" json:"guestId"`
+	// UserID 同 Wish.UserID：登录用户归属，游客为 0/NULL。
+	UserID      int64     `gorm:"index" json:"userId,omitempty"`
 	WishID      string    `gorm:"size:64" json:"wishId,omitempty"`
 	IncenseID   string    `gorm:"size:64" json:"incenseId"`
 	IncenseName string    `gorm:"size:64" json:"incenseName"`

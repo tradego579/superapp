@@ -33,7 +33,9 @@ go-zero 服务都是这个写法。
    `GenerateForApp(userID, mobile, appID)`（`Generate` 签名不变，老调用方不受影响）；
    `sms/send`、`sms/login` 请求体接受可选 `app_id`（缺省回落 `Config.Auth.AppID`），
    `users` 表加了 `app_id` 列、按 (mobile, app_id) 查/建用户。同一个实例即可服务
-   多个 App，**第一个真实调用方是 `health-recorder`**（见下节）。
+   多个 App。**调用方（2026-08-21）**：`health-recorder`（首个）、`incense-wish`、
+   `spin-decide`、`gibberish-gen`、`zodiac-fortune`——五个新 App 全部按同一模式接入
+   （见下节）。`photo-idphoto` 未切（它的 AppUser 是独立表，切换需导数据，单独排期）。
 5. 没有做「Token 吊销」「Redis 黑名单」这些，`Logout` 概念都还没有——这版只有
    「发验证码」「验证码登录换 Token」两个接口。
 

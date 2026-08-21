@@ -50,9 +50,12 @@ type Quiz struct {
 func (Quiz) TableName() string { return "zodiac_quizzes" }
 
 type Record struct {
-	ID        string    `gorm:"primaryKey;size:64" json:"id"`
-	AppID     string    `gorm:"size:64;index;default:zodiac-fortune" json:"appId"`
-	GuestID   string    `gorm:"size:64;index" json:"guestId"`
+	ID      string `gorm:"primaryKey;size:64" json:"id"`
+	AppID   string `gorm:"size:64;index;default:zodiac-fortune" json:"appId"`
+	GuestID string `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据。登录时会把同 guest_id 的
+	// 存量游客记录绑定过来（见 store.BindGuest），游客行为完全不受影响。
+	UserID    int64     `gorm:"index" json:"userId,omitempty"`
 	Kind      string    `gorm:"size:16;index" json:"kind"` // fortune | match | quiz | combo
 	Title     string    `gorm:"size:128" json:"title"`
 	Result    string    `gorm:"type:text" json:"result"`

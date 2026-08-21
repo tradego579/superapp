@@ -78,7 +78,7 @@ func (p *Postgres) ListTemplates(categoryID string) []model.Template {
 	return list
 }
 
-func (p *Postgres) Generate(guestID, categoryID, topic string) (model.Record, error) {
+func (p *Postgres) Generate(guestID string, userID int64, categoryID, topic string) (model.Record, error) {
 	cat, ok := p.GetCategory(categoryID)
 	if !ok || cat.Status != 1 {
 		return model.Record{}, errString("分类不存在")
@@ -88,7 +88,7 @@ func (p *Postgres) Generate(guestID, categoryID, topic string) (model.Record, er
 		return model.Record{}, errString("暂无模板")
 	}
 	rec := model.Record{
-		ID: newID("rec"), AppID: p.appID, GuestID: guestID,
+		ID: newID("rec"), AppID: p.appID, GuestID: guestID, UserID: userID,
 		CategoryID: cat.ID, CategoryName: cat.Name, Topic: strings.TrimSpace(topic),
 		Result: generateText(cat, tpls, topic), CreatedAt: time.Now(),
 	}
@@ -98,13 +98,32 @@ func (p *Postgres) Generate(guestID, categoryID, topic string) (model.Record, er
 	return rec, nil
 }
 
-func (p *Postgres) ListRecords(guestID string, limit int) []model.Record {
+func (p *Postgres) ListRecords(guestID string, userID int64, limit int) []model.Record {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
+	q := p.db.Where("app_id = ?", p.appID)
+	// 已登录按 user_id 过滤；游客维持按 guest_id 过滤
+	if userID > 0 {
+		q = q.Where("user_id = ?", userID)
+	} else {
+		q = q.Where("guest_id = ?", guestID)
+	}
 	var list []model.Record
-	p.db.Where("app_id = ? AND guest_id = ?", p.appID, guestID).Order("created_at desc").Limit(limit).Find(&list)
+	q.Order("created_at desc").Limit(limit).Find(&list)
 	return list
+}
+
+// BindGuest 登录成功后把该游客的存量记录绑定到账号：
+// UPDATE records SET user_id=? WHERE app_id=? AND guest_id=? AND (user_id IS NULL OR user_id=0)
+// 末尾的条件保证只绑还没归属的游客数据，不抢别的账号已绑定的记录。
+func (p *Postgres) BindGuest(guestID string, userID int64) error {
+	if guestID == "" || userID <= 0 {
+		return nil
+	}
+	return p.db.Model(&model.Record{}).
+		Where("app_id = ? AND guest_id = ? AND (user_id IS NULL OR user_id = 0)", p.appID, guestID).
+		Update("user_id", userID).Error
 }
 
 type errString string

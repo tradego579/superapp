@@ -8,3 +8,12 @@ AppID: spin-decide
 
 DB:
   DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=jishijipu_admin sslmode=disable
+
+# 校验 auth-center 签发的 Token 用，必须与 platform-core/auth-center/etc/auth-center.yaml
+# 的 Auth.AccessSecret 是同一个值；本地开发两边写死成同一个，生产由部署渲染成一致。
+Auth:
+  AccessSecret: photo-api-jwt-secret-2026
+
+# 登录/发短信转发目标（auth-center 内网地址）；本服务不自己验验证码
+AuthCenter:
+  BaseURL: http://127.0.0.1:9003
