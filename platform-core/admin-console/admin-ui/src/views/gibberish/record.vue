@@ -14,6 +14,9 @@
       </app-search-form>
       <el-table :data="rows" border v-loading="loading">
         <el-table-column prop="guestId" label="游客" width="150" />
+        <el-table-column label="账号" width="100">
+          <template #default="{ row }">{{ row.userId ? row.userId : '游客' }}</template>
+        </el-table-column>
         <el-table-column prop="categoryName" label="分类" width="120" />
         <el-table-column prop="topic" label="主题" width="120" />
         <el-table-column prop="result" label="结果" min-width="280" />

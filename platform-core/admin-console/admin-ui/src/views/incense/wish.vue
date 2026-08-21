@@ -15,6 +15,9 @@
       <el-table :data="rows" border v-loading="loading">
         <el-table-column prop="id" label="ID" min-width="180" />
         <el-table-column prop="guestId" label="游客" width="140" />
+        <el-table-column label="账号" width="100">
+          <template #default="{ row }">{{ row.userId ? row.userId : '游客' }}</template>
+        </el-table-column>
         <el-table-column prop="incenseName" label="香火" width="110" />
         <el-table-column prop="content" label="心愿" min-width="200" />
         <el-table-column label="场景" width="110">

@@ -31,6 +31,8 @@ type GibberishRecord struct {
 	ID           string    `gorm:"primaryKey;size:64" json:"id"`
 	AppID        string    `gorm:"size:64;index;default:gibberish-gen" json:"appId"`
 	GuestID      string    `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据（与 App 侧 model 一致）。
+	UserID       int64     `gorm:"index" json:"userId"`
 	CategoryID   string    `gorm:"size:64;index" json:"categoryId"`
 	CategoryName string    `gorm:"size:64" json:"categoryName"`
 	Topic        string    `gorm:"size:64" json:"topic"`

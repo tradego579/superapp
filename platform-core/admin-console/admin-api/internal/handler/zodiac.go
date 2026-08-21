@@ -142,7 +142,7 @@ func zodiacRecordList(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		items := make([]map[string]interface{}, 0, len(list))
 		for _, rec := range list {
 			items = append(items, map[string]interface{}{
-				"id": rec.ID, "guestId": rec.GuestID, "kind": rec.Kind,
+				"id": rec.ID, "guestId": rec.GuestID, "userId": rec.UserID, "kind": rec.Kind,
 				"title": rec.Title, "result": rec.Result, "createdAt": fmtTime(rec.CreatedAt),
 			})
 		}

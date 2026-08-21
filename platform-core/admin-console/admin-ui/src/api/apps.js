@@ -8,6 +8,11 @@ export const appsApi = {
   delete: (id) => request.delete(`/v1/system/apps/${id}`),
 }
 
+// 通用：当前 App 的注册用户（auth-center users 表，按 X-App-Id 过滤）
+export const appUserApi = {
+  list: (params) => request.get('/v1/app/users', { params }),
+}
+
 export const incenseApi = {
   dashboard: () => request.get('/v1/incense/dashboard'),
   types: () => request.get('/v1/incense/types'),

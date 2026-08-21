@@ -22,18 +22,21 @@
           <a-menu-item key="/incense/wishes">祈愿记录</a-menu-item>
           <a-menu-item key="/incense/types">香火品类</a-menu-item>
           <a-menu-item key="/incense/sessions">上香会话</a-menu-item>
+          <a-menu-item key="/app/users">注册用户</a-menu-item>
         </a-sub-menu>
         </template>
         <template v-if="appStore.currentKind === 'health'">
         <a-sub-menu key="health-biz"><template #icon><icon-heart /></template><template #title>健康记录仪</template>
           <a-menu-item key="/health/scans">检测记录</a-menu-item>
           <a-menu-item key="/health/metrics">指标项</a-menu-item>
+          <a-menu-item key="/app/users">注册用户</a-menu-item>
         </a-sub-menu>
         </template>
         <template v-if="appStore.currentKind === 'spin'">
         <a-sub-menu key="spin-biz"><template #icon><icon-gift /></template><template #title>大转盘小决定</template>
           <a-menu-item key="/spin/wheels">转盘模板</a-menu-item>
           <a-menu-item key="/spin/records">决定记录</a-menu-item>
+          <a-menu-item key="/app/users">注册用户</a-menu-item>
         </a-sub-menu>
         </template>
         <template v-if="appStore.currentKind === 'gibberish'">
@@ -41,6 +44,7 @@
           <a-menu-item key="/gibberish/categories">文案分类</a-menu-item>
           <a-menu-item key="/gibberish/templates">语录模板</a-menu-item>
           <a-menu-item key="/gibberish/records">生成记录</a-menu-item>
+          <a-menu-item key="/app/users">注册用户</a-menu-item>
         </a-sub-menu>
         </template>
         <template v-if="appStore.currentKind === 'zodiac'">
@@ -48,6 +52,7 @@
           <a-menu-item key="/zodiac/signs">十二星座</a-menu-item>
           <a-menu-item key="/zodiac/quizzes">心理测试</a-menu-item>
           <a-menu-item key="/zodiac/records">查询记录</a-menu-item>
+          <a-menu-item key="/app/users">注册用户</a-menu-item>
         </a-sub-menu>
         </template>
         <a-sub-menu key="media"><template #icon><icon-live-broadcast /></template><template #title>媒体管理</template>

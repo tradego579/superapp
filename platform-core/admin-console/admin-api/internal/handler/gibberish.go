@@ -203,7 +203,7 @@ func gibberishRecordList(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		items := make([]map[string]interface{}, 0, len(list))
 		for _, rec := range list {
 			items = append(items, map[string]interface{}{
-				"id": rec.ID, "guestId": rec.GuestID, "categoryId": rec.CategoryID,
+				"id": rec.ID, "guestId": rec.GuestID, "userId": rec.UserID, "categoryId": rec.CategoryID,
 				"categoryName": rec.CategoryName, "topic": rec.Topic, "result": rec.Result,
 				"createdAt": fmtTime(rec.CreatedAt),
 			})

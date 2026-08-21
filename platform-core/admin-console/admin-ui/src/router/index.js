@@ -101,6 +101,13 @@ const routes = [
         component: () => import('@/views/photo/content/inbox.vue'),
         meta: { title: '站内信' },
       },
+      // —— 通用：当前 App 注册用户 ——
+      {
+        path: 'app/users',
+        name: 'AppUsers',
+        component: () => import('@/views/common/users.vue'),
+        meta: { title: '注册用户' },
+      },
       {
         path: 'incense/wishes',
         name: 'IncenseWishes',

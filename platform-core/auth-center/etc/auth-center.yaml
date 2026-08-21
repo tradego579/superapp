@@ -2,10 +2,11 @@ Name: auth-center
 Host: 0.0.0.0
 Port: 9003
 
-# 独立的库，不是必须的——如果不想现在建新库，改成指向 admin-api 用的
-# jishijipu_admin 库也可以（跟 photo-api 一样共用），后面再拆
+# 指向 admin-api 用的共享库 jishijipu_admin（跟生产 deploy 渲染一致）：
+# 5 个新 App 的注册用户都在这个库的 users 表，admin-console 的运营后台
+# 同库才能查到。本地已建的独立 auth_center 库不影响，后面再拆。
 DB:
-  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=auth_center sslmode=disable
+  DataSource: host=127.0.0.1 port=5432 user=jishijipu_admin password=jishijipu_admin dbname=jishijipu_admin sslmode=disable
 
 Auth:
   AccessSecret: photo-api-jwt-secret-2026

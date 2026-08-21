@@ -14,6 +14,9 @@
       </app-search-form>
       <el-table :data="rows" border v-loading="loading">
         <el-table-column prop="guestId" label="游客" width="140" />
+        <el-table-column label="账号" width="100">
+          <template #default="{ row }">{{ row.userId ? row.userId : '游客' }}</template>
+        </el-table-column>
         <el-table-column prop="heartRate" label="心率" width="80" />
         <el-table-column label="血压" width="110">
           <template #default="{ row }">{{ row.systolic }}/{{ row.diastolic }}</template>

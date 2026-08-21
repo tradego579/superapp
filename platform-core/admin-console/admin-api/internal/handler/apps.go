@@ -26,6 +26,7 @@ func requestAppID(r *http.Request) string {
 func registerAppRoutes(server *rest.Server, svcCtx *svc.ServiceContext, wrap func(string, http.HandlerFunc) http.HandlerFunc) {
 	server.AddRoutes([]rest.Route{
 		{Method: http.MethodGet, Path: "/api/v1/apps", Handler: wrap("", listApps(svcCtx))},
+		{Method: http.MethodGet, Path: "/api/v1/app/users", Handler: wrap("", appUserList(svcCtx))},
 		{Method: http.MethodGet, Path: "/api/v1/incense/dashboard", Handler: wrap("", incenseDashboard(svcCtx))},
 		{Method: http.MethodGet, Path: "/api/v1/incense/types", Handler: wrap("", incenseTypeList(svcCtx))},
 		{Method: http.MethodPut, Path: "/api/v1/incense/types/:id", Handler: wrap("", incenseTypeSave(svcCtx))},
@@ -291,7 +292,7 @@ func incenseWishList(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		items := make([]map[string]interface{}, 0, len(list))
 		for _, wsh := range list {
 			items = append(items, map[string]interface{}{
-				"id": wsh.ID, "guestId": wsh.GuestID, "incenseId": wsh.IncenseID,
+				"id": wsh.ID, "guestId": wsh.GuestID, "userId": wsh.UserID, "incenseId": wsh.IncenseID,
 				"incenseName": wsh.IncenseName, "content": wsh.Content, "scene": wsh.Scene,
 				"createdAt": fmtTime(wsh.CreatedAt),
 			})
@@ -328,7 +329,7 @@ func incenseSessionList(svcCtx *svc.ServiceContext) http.HandlerFunc {
 				status = "done"
 			}
 			items = append(items, map[string]interface{}{
-				"id": s.ID, "guestId": s.GuestID, "wishId": s.WishID,
+				"id": s.ID, "guestId": s.GuestID, "userId": s.UserID, "wishId": s.WishID,
 				"incenseName": s.IncenseName, "durationSec": s.DurationSec,
 				"status": status, "progress": progress,
 				"startedAt": fmtTime(s.StartedAt), "endsAt": fmtTime(s.EndsAt),

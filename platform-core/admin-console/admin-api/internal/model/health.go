@@ -19,6 +19,8 @@ type HealthScan struct {
 	ID          string    `gorm:"primaryKey;size:64" json:"id"`
 	AppID       string    `gorm:"size:64;index;default:health-recorder" json:"appId"`
 	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据（与 App 侧 model 一致）。
+	UserID      int64     `gorm:"index" json:"userId"`
 	DurationSec int       `json:"durationSec"`
 	Status      string    `gorm:"size:16" json:"status"`
 	HeartRate   int       `json:"heartRate"`

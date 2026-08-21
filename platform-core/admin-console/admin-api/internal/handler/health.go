@@ -160,7 +160,7 @@ func healthScanList(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		items := make([]map[string]interface{}, 0, len(list))
 		for _, s := range list {
 			items = append(items, map[string]interface{}{
-				"id": s.ID, "guestId": s.GuestID, "status": s.Status,
+				"id": s.ID, "guestId": s.GuestID, "userId": s.UserID, "status": s.Status,
 				"heartRate": s.HeartRate, "systolic": s.Systolic, "diastolic": s.Diastolic,
 				"glucose": s.Glucose, "breath": s.Breath, "hrv": s.HRV, "stress": s.Stress,
 				"bmi": s.BMI, "skinAge": s.SkinAge, "report": s.Report,

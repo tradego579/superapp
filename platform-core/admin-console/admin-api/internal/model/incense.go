@@ -21,6 +21,8 @@ type IncenseWish struct {
 	ID          string    `gorm:"primaryKey;size:64" json:"id"`
 	AppID       string    `gorm:"size:64;index;default:incense-wish" json:"appId"`
 	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	// UserID 登录用户归属；0/NULL 表示纯游客数据（与 App 侧 model 一致）。
+	UserID      int64     `gorm:"index" json:"userId"`
 	IncenseID   string    `gorm:"size:64;index" json:"incenseId"`
 	IncenseName string    `gorm:"size:64" json:"incenseName"`
 	Content     string    `gorm:"size:512" json:"content"`
@@ -34,6 +36,8 @@ type IncenseBurnSession struct {
 	ID          string    `gorm:"primaryKey;size:64" json:"id"`
 	AppID       string    `gorm:"size:64;index;default:incense-wish" json:"appId"`
 	GuestID     string    `gorm:"size:64;index" json:"guestId"`
+	// UserID 同 IncenseWish.UserID：登录用户归属，游客为 0/NULL。
+	UserID      int64     `gorm:"index" json:"userId"`
 	WishID      string    `gorm:"size:64" json:"wishId"`
 	IncenseID   string    `gorm:"size:64" json:"incenseId"`
 	IncenseName string    `gorm:"size:64" json:"incenseName"`
