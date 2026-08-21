@@ -76,7 +76,14 @@ openssl x509 -in /tmp/apksig/cert.pem -pubkey -noout             # 公钥 PEM
 
 ## 其余 5 个 App
 
-包名：`cn.superapp.incense` / `cn.superapp.health` / `cn.superapp.spin` /
-`cn.superapp.gibberish` / `cn.superapp.zodiac`（见 `infra/apps.sh`）。
-如用同一 DCloud 账号的云端证书打包，签名 MD5/公钥与上表相同；备案前用上面的
-命令对各自的 `dist/superapp/www/download/<slug>/app.apk` 复核一遍即可。
+**重要：5 个 App 各自是独立的云端证书（DCloud 按 appid 一证一签），
+签名 MD5/公钥与本文档的证件照证书都不同，不能套用。** 各 App 的备案信息
+已分别提取成独立文档（2026-08-21，从各自已发布 APK 提取并核对包名）：
+
+| App | 包名 | 备案文档 |
+|---|---|---|
+| 上柱香许愿助手 | `cn.superapp.incense` | [备案签名/incense-wish.md](./备案签名/incense-wish.md) |
+| 健康记录仪 | `cn.superapp.health` | [备案签名/health-recorder.md](./备案签名/health-recorder.md) |
+| 大转盘小决定 | `cn.superapp.spin` | [备案签名/spin-decide.md](./备案签名/spin-decide.md) |
+| 胡言乱语生成器 | `cn.superapp.gibberish` | [备案签名/gibberish-gen.md](./备案签名/gibberish-gen.md) |
+| 星座运势大全 | `cn.superapp.zodiac` | [备案签名/zodiac-fortune.md](./备案签名/zodiac-fortune.md) |
