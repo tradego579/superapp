@@ -361,7 +361,7 @@ EOF
     curl -fL --retry 3 -o "$dest/app.apk" "$url"
     packed=$((packed+1))
   else
-    log "WARN $slug 云打包未拿到 APK（exit=$pack_code）。下载页仍会生成。"
+    log "WARN $slug 云打包未拿到 APK（exit=${pack_code}）。下载页仍会生成。"
   fi
   if [ -f "$dir/utils/api-base.js.bak" ]; then
     mv "$dir/utils/api-base.js.bak" "$dir/utils/api-base.js"

@@ -32,7 +32,7 @@
         },
         "distribute" : {
             "android" : {
-                "packagename" : "cn.super.haomei",
+                "packagename" : "cn.superapp.haomei",
                 "usesCleartextTraffic" : true,
                 "permissions" : [
                     "<uses-feature android:name=\"android.hardware.camera\"/>",
@@ -55,7 +55,6 @@
                     "<uses-permission android:name=\"android.permission.READ_CONTACTS\"/>",
                     "<uses-permission android:name=\"android.permission.READ_LOGS\"/>",
                     "<uses-permission android:name=\"android.permission.READ_PHONE_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.READ_PHONE_NUMBERS\"/>",
                     "<uses-permission android:name=\"android.permission.READ_PHONE_NUMBERS\"/>",
                     "<uses-permission android:name=\"android.permission.READ_SMS\"/>",
                     "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\"/>",

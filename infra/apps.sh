@@ -1,7 +1,7 @@
 # 业务 App 清单（deploy.sh / pack-apk.sh 共用）
 # slug|中文名|www目录|兼容端口|nginx upstream|域名环境变量|Android 包名|DCloud appid|client 相对路径|是否证件照|sys_apps.id
 APP_ROWS=(
-  "photo|最美电子证件照|photo|3001|sapp_photo_api|DOMAIN_PHOTO|cn.super.haomei|__UNI__2FA0409|apps/photo-idphoto/client-uniapp|1|photo-idphoto"
+  "photo|最美电子证件照|photo|3001|sapp_photo_api|DOMAIN_PHOTO|cn.superapp.haomei|__UNI__2FA0409|apps/photo-idphoto/client-uniapp|1|photo-idphoto"
   "incense|上柱香许愿助手|incense|3010|sapp_incense|DOMAIN_INCENSE|cn.superapp.incense|__UNI__7120F93|apps/incense-wish/client-uniapp|0|incense-wish"
   "health|健康记录仪|health|3020|sapp_health|DOMAIN_HEALTH|cn.superapp.health|__UNI__1B1EFCF|apps/health-recorder/client-uniapp|0|health-recorder"
   "spin|大转盘小决定|spin|3030|sapp_spin|DOMAIN_SPIN|cn.superapp.spin|__UNI__8096C11|apps/spin-decide/client-uniapp|0|spin-decide"

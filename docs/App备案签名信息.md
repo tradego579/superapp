@@ -7,7 +7,7 @@
 
 | 项目 | 值 |
 |---|---|
-| App 包名 | `cn.super.haomei`（2026-08-21 由 `cn.haomei.photo` 变更，见 manifest.json / infra/apps.sh） |
+| App 包名 | `cn.superapp.haomei`（2026-08-21 由 `cn.haomei.photo` 变更，见 manifest.json / infra/apps.sh。注意：不能用 `cn.super.haomei`——`super` 是 Java 关键字，Android namespace 非法，云打包会报 "Namespace is not a valid Java package name"） |
 | DCloud appid | `__UNI__2FA0409` |
 | **签名 MD5**（备案填这个，已去冒号） | `3F0BD4A4302191AD463CFA9FBCE470E6` |
 | 签名 MD5（原始带冒号格式） | `3F:0B:D4:A4:30:21:91:AD:46:3C:FA:9F:BC:E4:70:E6` |
@@ -16,9 +16,18 @@
 | 签名算法 | SHA256withRSA，2048 位 RSA，自签名 |
 | 证书有效期 | 2026-07-26 ~ 2126-07-02 |
 
-### 公钥（备案"公钥"栏）
+### 公钥（备案"公钥"栏：格式为一串数字或十六进制字符串）
 
-去头尾/换行的 Base64 串（大多数备案系统要这种）：
+**填这个**——证书 RSA 公钥模数的十六进制串（512 位，无冒号无空格）：
+
+```
+9AA6B6EA50B02E6373189BA0C14D3335672B8C53F7BF547F9E1DEC0990BF358761390A28AE82E107C583DF09E531A62E203AEC8DE43E1D58E844E41F3E54AA5F1F13DF4A3AC4BD0D166117B15FDCDC5DA58FFBB13E7C35D0358952D18FE7DD57147B972651C4A8FD84329D38B1E1C59ACFA3685CF3D260943473A84D7358A21D5E7A3C7DD5C8F53E154203A5D9A2D08573AF42B78C94BF6A5760EEA70E53E214B188EB3472E869C9557A374D1CB89F09CB8296AAA4516807FFD822EA62188AE13159D40F2C75C3ACF146AD412D3185CE05F7D2074CD8CDB9DE253371F8F0E701B50648316EE5171F38020FB96CA8097392D972D46D49A989894110C0FBDE7F71
+```
+
+提取命令：`openssl x509 -in cert.pem -noout -modulus | cut -d= -f2`
+（cert.pem 从 APK 的 META-INF/*.RSA 解出，见文末「怎么重新提取」）。
+
+如果平台校验不通过（少数系统要 Base64 公钥），备选——去头尾/换行的 Base64 串：
 
 ```
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmqa26lCwLmNzGJugwU0zNWcrjFP3v1R/nh3sCZC/NYdhOQooroLhB8WD3wnlMaYuIDrsjeQ+HVjoROQfPlSqXx8T30o6xL0NFmEXsV/c3F2lj/uxPnw10DWJUtGP591XFHuXJlHEqP2EMp04seHFms+jaFzz0mCUNHOoTXNYoh1eejx91cj1PhVCA6XZotCFc69Ct4yUv2pXYO6nDlPiFLGI6zRy6GnJVXo3TRy4nwnLgpaqpFFoB//YIupiGIrhMVnUDyx1w6zxRq1BLTGFzgX30gdM2M253iUzcfjw5wG1BkgxbuUXHzgCD7lsqAlzktly1G1JqYmJQRDA+95/cQIDAQAB
