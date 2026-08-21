@@ -45,6 +45,11 @@ type Config struct {
 
 	Payment struct {
 		DefaultChannel string
+		// CenterURL 支付边界开关：非空（如 http://127.0.0.1:9004）时创建支付/
+		// 查询/回调验签解析改走 HTTP 调 payment-center（remote 模式）；留空 =
+		// 进程内 local 模式（默认，保持现状）。生产回滚只需把这项清空。
+		// 两种模式用的是同一份支付库代码（shared-libs/go/pkg-payment）。
+		CenterURL string `json:",optional"`
 		// TaxRate 结算增值税率（小数口径，如 0.06 = 6%），默认 0.06
 		TaxRate float64 `json:",default=0.06"`
 		Baofu   struct {

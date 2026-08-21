@@ -7,17 +7,18 @@ import (
 	"strings"
 
 	"github.com/lumen/superapp-payment-center/internal/svc"
-	"github.com/lumen/superapp-payment-center/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
 	commontypes "github.com/lumen/superapp-shared-go/pkg-common"
 
 	"github.com/zeromicro/go-zero/rest"
 )
 
-// RegisterRoutes 这一层是新写的（原来的 pkg/payment 只是个 Go 包，没有独立的 HTTP
+// RegisterRoutes 这一层是新写的（支付库 pkg-payment 只是个 Go 包，没有独立的 HTTP
 // 接口），路由风格照抄 photo-idphoto/api 和 auth-center 已经在用的 hand-written
 // closure + rest.Route 写法。下面每个 handler 都只是把 HTTP 请求体解析成
-// pkg/payment 里已经定义好的 Req struct，再原样调 Manager/Provider 的方法——
-// 没有重新实现任何签名/金额换算逻辑，那些都在原样复制过来的 pkg/payment 里。
+// pkg-payment 里已经定义好的 Req struct，再原样调 Manager/Provider 的方法——
+// 没有重新实现任何签名/金额换算逻辑，那些都在共享库
+// shared-libs/go/pkg-payment 里（支付实现全仓库只有那一份）。
 func RegisterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	server.AddRoutes([]rest.Route{
 		{Method: http.MethodGet, Path: "/health", Handler: healthHandler()},
@@ -205,7 +206,7 @@ func query(svcCtx *svc.ServiceContext) http.HandlerFunc {
 
 // notify 网关异步回调：宝付这类网关是表单编码（key=value&key=value），不是 JSON，
 // 所以这里不用 decode()，原样把 body 传给 Provider.ParseNotify（内部按各渠道
-// 自己的格式解析 + 验签，见 pkg/payment/baofu/provider.go 的 ParseNotify）。
+// 自己的格式解析 + 验签，见 shared-libs/go/pkg-payment/baofu/provider.go 的 ParseNotify）。
 // :channel 走 path 参数（比如 /internal/v1/pay/notify/baofu），因为异步回调 URL
 // 是网关直接调用的，没法带 JSON body 里的 channel 字段。
 func notify(svcCtx *svc.ServiceContext) http.HandlerFunc {

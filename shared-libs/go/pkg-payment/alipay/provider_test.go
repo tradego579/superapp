@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
 )
 
 func TestSandboxCreateWithoutKeys(t *testing.T) {

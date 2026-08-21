@@ -6,10 +6,10 @@ import (
 
 	"github.com/jishijipu/jishijipu-admin/admin-api/internal/config"
 	"github.com/jishijipu/jishijipu-admin/admin-api/internal/model"
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment"
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment/alipay"
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment/baofu"
 	"github.com/lumen/superapp-shared-go/pkg-auth"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment/alipay"
+	"github.com/lumen/superapp-shared-go/pkg-payment/baofu"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -75,6 +75,34 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(fmt.Sprintf("failed to ensure pay channels: %v", err))
 	}
 
+	// 支付边界开关：配了 Payment.CenterURL 走 remote（HTTP 调 payment-center，
+	// 渠道配置由 payment-center 从同一张 pay_channels 表加载）；没配走 local
+	//（进程内 provider，跟改动前的行为一模一样，是默认/回滚路径）。
+	var pm *payment.Manager
+	if c.Payment.CenterURL != "" {
+		pm = newRemotePaymentManager(c.Payment.CenterURL)
+	} else {
+		pm = newLocalPaymentManager(c, db)
+	}
+	return &ServiceContext{
+		Config:         c,
+		DB:             db,
+		PhotoDB:        photoDB,
+		Redis:          redisClient,
+		PaymentManager: pm,
+		JWTConfig: auth.JWTConfig{
+			SecretKey: c.Auth.AccessSecret,
+			Issuer:    "jishijipu-admin",
+			Expire:    time.Duration(c.Auth.AccessExpire) * time.Second,
+		},
+	}
+}
+
+// newLocalPaymentManager local 模式的 Provider 组装。这段逻辑就是支付边界收敛前
+// NewServiceContext 里原样的那段（MockProvider 兜底、宝付按配置注册、支付宝
+// fallback+loader+resolver 从 pay_channels 表解析命名渠道），一行没改，只是
+// 抽成函数好跟 remote 模式二选一。
+func newLocalPaymentManager(c config.Config, db *gorm.DB) *payment.Manager {
 	pm := payment.NewManager()
 	pm.Register(payment.NewMockProvider())
 	if c.Payment.Baofu.Enabled || c.Payment.Baofu.Sandbox {
@@ -138,16 +166,5 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		}
 		return alipay.NewNamedProviderWithLoader(ch.Code, alipayFallback, loadAlipayChannel(ch.Code)), nil
 	})
-	return &ServiceContext{
-		Config:         c,
-		DB:             db,
-		PhotoDB:        photoDB,
-		Redis:          redisClient,
-		PaymentManager: pm,
-		JWTConfig: auth.JWTConfig{
-			SecretKey: c.Auth.AccessSecret,
-			Issuer:    "jishijipu-admin",
-			Expire:    time.Duration(c.Auth.AccessExpire) * time.Second,
-		},
-	}
+	return pm
 }

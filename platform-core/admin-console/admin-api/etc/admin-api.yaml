@@ -36,6 +36,10 @@ Storage:
 
 Payment:
   DefaultChannel: baofu
+  # 支付边界开关：留空（默认）= 进程内 local 模式，行为与之前完全一致；
+  # 填上 payment-center 地址即切 remote（创建/查询/回调验签走 HTTP 调
+  # payment-center，流水/订单落库仍在本进程）。生产回滚只需清空这一项。
+  #CenterURL: "http://127.0.0.1:9004"
   # 结算增值税率（小数口径，0.06 = 6%）
   TaxRate: 0.06
   Baofu:

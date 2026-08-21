@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lumen/superapp-payment-center/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
 )
 
 func TestSandboxMonthlyFlow(t *testing.T) {

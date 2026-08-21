@@ -9,7 +9,7 @@ import (
 // 真实密钥（见 README「现状」），先把"发送"这个动作的调用链跑通——服务本身、
 // HTTP 路由、验证码存取、SDK 的用法都可以先靠这个 Provider 验证；接真实网关时
 // 只需要新增一个 Provider 实现并在 servicecontext.go 里注册，不用改调用方代码。
-// 这是照抄 payment-center 的 pkg/payment/mock.go 同一个思路。
+// 这是照抄支付库 shared-libs/go/pkg-payment/mock.go 同一个思路。
 type MockProvider struct{}
 
 func NewMockProvider() *MockProvider { return &MockProvider{} }

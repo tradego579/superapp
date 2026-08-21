@@ -2,24 +2,24 @@ openapi: 3.0.3
 info:
   title: payment-center
   description: |
-    支付网关服务（Go + go-zero）。核心签名/协议支付逻辑（`pkg/payment/`）是从
-    admin-api 逐字节复制过来的（未改动一行业务逻辑），这一层 HTTP 路由是新写的。
-    源码：platform-core/payment-center（`internal/handler/routes.go` 是路由入口）。
+    支付网关服务（Go + go-zero）。核心签名/协议支付逻辑在共享库
+    `shared-libs/go/pkg-payment`（全仓库唯一一份支付实现，签名/验签代码从
+    admin-api 物理移动而来，一个字符没改），HTTP 路由层在
+    `platform-core/payment-center`（`internal/handler/routes.go` 是路由入口）。
 
-    这份契约是从源码手工核对出来的，不是运行时自动生成的（沙盒没有 Go 工具链，
-    也没有做过任何编译/测试验证）。**这个服务涉及真实资金和银行卡信息，接入前
-    务必先读 `platform-core/payment-center/README.md`，尤其是"必须按顺序做，
-    不要跳步"那一节。**
+    **这个服务涉及真实资金和银行卡信息，接入前务必先读
+    `platform-core/payment-center/README.md`。**
 
-    **重要的字段命名说明**：`pkg/payment` 里的 Req/Resp struct（`CreatePaymentResp`
+    **重要的字段命名说明**：`pkg-payment` 里的 Req/Resp struct（`CreatePaymentResp`
     `RefundResp` `QueryResp` `NotifyResult` `PreBindCardResp` `ConfirmBindCardResp`
-    `ProtocolPayResp` `UnbindCardResp`）完全没有写 JSON tag（这是从 admin-api
-    逐字节复制过来的原样代码），所以响应体里这些字段的实际 JSON key 是 Go 导出字段名
-    本身（大写开头的 PascalCase，比如 `TransactionNo`、`ThirdPartyNo`），跟请求体
-    普遍用的 `snake_case` 不对称。这份契约按代码实际行为如实标注，不是笔误。
+    `ProtocolPayResp` `UnbindCardResp`）完全没有写 JSON tag，所以响应体里这些字段的
+    实际 JSON key 是 Go 导出字段名本身（大写开头的 PascalCase，比如 `TransactionNo`、
+    `ThirdPartyNo`），跟请求体普遍用的 `snake_case` 不对称。这份契约按代码实际行为
+    如实标注，不是笔误；`pkg-payment-sdk` 的反序列化也按 PascalCase 对齐。
 
-    **`admin-api` 完全没有改动**，还在进程内直接跑它自己那份 `pkg/payment`，
-    两份代码临时共存，两边接口不通用。
+    **调用方**：`admin-api` 配了 `Payment.CenterURL` 时走 remote 模式经
+    `pkg-payment-sdk` 调本服务；未配置时 admin-api 进程内 local 调用同一共享库，
+    两种模式行为一致，回滚只需清空配置。
   version: "0.1.0"
 servers:
   - url: http://127.0.0.1:9004
@@ -192,7 +192,7 @@ paths:
           application/x-www-form-urlencoded:
             schema:
               type: object
-              description: 各渠道格式不同，宝付的具体字段见 pkg/payment/baofu/provider.go
+              description: 各渠道格式不同，宝付的具体字段见 shared-libs/go/pkg-payment/baofu/provider.go
       responses:
         "200":
           description: 成功（解析/验签失败也会走 400，不代表网关侧收到失败响应——这一层目前没有专门针对网关要求的回调响应格式做适配，见 README）
@@ -415,7 +415,7 @@ components:
         msg:
           type: string
 
-    # 下面这些 schema 的属性名是 PascalCase，如实反映 pkg/payment 里
+    # 下面这些 schema 的属性名是 PascalCase，如实反映 pkg-payment 里
     # Resp struct 没有 json tag、Go 默认按导出字段名序列化的实际行为，
     # 不是这份契约写错了大小写。
 

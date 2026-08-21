@@ -6,6 +6,15 @@ import "github.com/zeromicro/go-zero/rest"
 // 保证同一份 etc/*.yaml 配置（密钥路径、商户号等）不用改字段名就能搬过来用。
 type Config struct {
 	rest.RestConf
+
+	// DB 可选：配了 admin 库 DSN 就从 pay_channels 表动态加载渠道配置（与
+	// admin-api 读同一张表，方式照抄 admin-api/internal/svc/servicecontext.go
+	// 的 loader/resolver 写法）；留空则退化为只用下面 Payment 段里的静态
+	// yaml 渠道（本地开发/兜底）。
+	DB struct {
+		DataSource string `json:",optional"`
+	}
+
 	Payment struct {
 		DefaultChannel string
 		// TaxRate 目前没在这个服务里用到（结算/对账留在 admin-api），照抄字段是为了

@@ -8,27 +8,41 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/lumen/superapp-payment-center/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
 )
 
 type ConfigLoader func() (Config, error)
 
 type Provider struct {
+	code     string
 	fallback Config
 	load     ConfigLoader
 }
 
 func NewProvider(cfg Config) *Provider {
 	cfg.Enabled = true
-	return &Provider{fallback: cfg}
+	return &Provider{code: Name, fallback: cfg}
 }
 
 func NewProviderWithLoader(fallback Config, load ConfigLoader) *Provider {
 	fallback.Enabled = true
-	return &Provider{fallback: fallback, load: load}
+	return &Provider{code: Name, fallback: fallback, load: load}
 }
 
-func (p *Provider) Name() string { return Name }
+func NewNamedProviderWithLoader(code string, fallback Config, load ConfigLoader) *Provider {
+	if strings.TrimSpace(code) == "" {
+		code = Name
+	}
+	fallback.Enabled = true
+	return &Provider{code: code, fallback: fallback, load: load}
+}
+
+func (p *Provider) Name() string {
+	if p.code != "" {
+		return p.code
+	}
+	return Name
+}
 
 func (p *Provider) resolved() Config {
 	cfg := p.fallback

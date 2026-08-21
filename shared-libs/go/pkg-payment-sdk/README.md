@@ -4,12 +4,18 @@
 
 ## 先看这个
 
-这个 SDK、还有它背后的 `payment-center` 服务，都还没有被 `admin-api` 或任何
-其他服务实际调用。`admin-api` 现在的支付逻辑是进程内直接调用
-`admin-api/pkg/payment`（一份跟 `payment-center/pkg/payment` 内容相同、逐字节
-复制过来的独立副本），没有切过来走 HTTP。详细原因和风险说明见
+**调用方**：`admin-api` 在 `Payment.CenterURL` 配置非空时（remote 模式）通过这份
+SDK 把创建支付/查询/回调验签解析转发给 `payment-center`；未配置时走进程内 local
+模式。详细机制和风险说明见
 [`platform-core/payment-center/README.md`](../../../platform-core/payment-center/README.md)——
 那份 README 比这份更重要，涉及真实的银行卡协议支付和签名逻辑，接入前务必先读。
+
+**字段命名注意**：`payment-center` 的响应 data 直接序列化 `pkg-payment` 的
+Resp struct，而那些 struct 没有写 JSON tag，线上字段是 PascalCase
+（`TransactionNo`、`PayURL`……），不是 snake_case。本 SDK 所有 Result struct 的
+json tag 按服务端实际行为写 PascalCase，请求体才是 snake_case——不要"顺手统一"，
+改了会解不出真实响应。契约见
+[`shared-libs/contracts/payment-center.openapi.yaml`](../../contracts/payment-center.openapi.yaml)。
 
 ## 用法
 
@@ -28,14 +34,12 @@ resp, err := client.ProtocolPay(context.Background(), &paymentsdk.ProtocolPayReq
 })
 ```
 
-## 没有验证过
+## 验证状态
 
-跟 `pkg-ai-sdk` 一样的情况：写这份代码的沙盒环境没有 Go 工具链、外网也拉不到
-依赖，没跑过 `go build`。用之前：
-
-1. 本地 `cd shared-libs/go && go build ./...`
-2. 先把 `payment-center` 用 Sandbox 模式跑起来（见它的 README），用这个 SDK
-   走一遍完整流程（预绑卡→确认绑卡→代扣→解绑），对一遍字段
-3. **不要**跳过 `payment-center/README.md` 里"在动它之前你必须做的事"那几步，
-   尤其是拿宝付真实沙箱账号验证这一步——这个 SDK 只是搬运字段的薄封装，
-   底层签名/协议支付逻辑对不对，SDK 这层看不出来
+- `cd shared-libs/go && go build ./...` 已过（2026-08-20）。
+- admin-api remote 模式的 create/query/notify 链路已在本机端到端冒烟通过
+  （payment-center sandbox 配置 + admin-api `CenterURL` 指向本机 9004）。
+- 协议支付（预绑卡→确认绑卡→代扣→解绑）目前只跑通过 payment-center 内置的
+  sandbox 模拟，**没有**拿宝付真实沙箱账号验证过——这个 SDK 只是搬运字段的
+  薄封装，底层签名/协议支付逻辑对不对，SDK 这层看不出来。接真实渠道前必须
+  按 payment-center README「在动它之前你必须做的事」走一遍。

@@ -28,7 +28,7 @@ type Provider interface {
 	SendSMS(ctx context.Context, req SMSRequest) (*SMSResult, error)
 }
 
-// Manager 跟 payment-center 的 pkg/payment/provider.go 是同一个模式：
+// Manager 跟支付库 shared-libs/go/pkg-payment/provider.go 是同一个模式：
 // 注册一批 Provider，调用方按 channel 名字取用。
 type Manager struct {
 	providers map[string]Provider

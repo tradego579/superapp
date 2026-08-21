@@ -13,8 +13,8 @@ import (
 	"github.com/jishijipu/jishijipu-admin/admin-api/internal/model"
 	"github.com/jishijipu/jishijipu-admin/admin-api/internal/svc"
 	"github.com/jishijipu/jishijipu-admin/admin-api/internal/types"
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment/alipay"
-	pkgpay "github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment/alipay"
+	pkgpay "github.com/lumen/superapp-shared-go/pkg-payment"
 	"gorm.io/gorm"
 )
 

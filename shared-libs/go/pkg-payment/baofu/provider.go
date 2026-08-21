@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jishijipu/jishijipu-admin/admin-api/pkg/payment"
+	"github.com/lumen/superapp-shared-go/pkg-payment"
 )
 
 // Provider 实现支付 + 协议订阅（银行卡按月代扣）

@@ -125,6 +125,14 @@ func (c *JWTConfig) Generate(userID int64, mobile string) (string, time.Time, er
 	return c.sign(&UserContext{UserID: userID, Mobile: mobile})
 }
 
+// GenerateForApp 在 Generate 的基础上允许按请求指定 app_id：auth-center 同时服务
+// 多个 App 时，每个登录请求带自己的 app_id，签发的 Token 归属到对应 App。
+// appID 为空时回落到 JWTConfig.AppID（与 newClaims 的回落逻辑一致，即与 Generate
+// 行为完全相同），老调用方不受影响。
+func (c *JWTConfig) GenerateForApp(userID int64, mobile, appID string) (string, time.Time, error) {
+	return c.sign(&UserContext{UserID: userID, Mobile: mobile, AppID: appID})
+}
+
 // Parse 校验并解析 Token。
 func (c *JWTConfig) Parse(tokenString string) (*UserContext, error) {
 	return c.verify(tokenString)
